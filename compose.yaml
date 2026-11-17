@@ -1,0 +1,13 @@
+services:
+  api:
+    build: ./API
+    environment:
+      PORT: 8010
+    ports:
+      - "127.0.0.1:8010:8010"
+  appweb:
+    build: ./APPWEB
+    environment:
+      NG_CLI_ANALYTICS: "false"
+    ports:
+      - "127.0.0.1:8100:8100"

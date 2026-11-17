@@ -1,0 +1,5 @@
+{
+  "name": "mesa-ayuda-itsm",
+  "integrations": { "capacitor": {} },
+  "type": "angular"
+}
