@@ -1,0 +1,64 @@
+services:
+  api:
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./API
+          target: /app
+          ignore:
+            - node_modules/
+            - coverage/
+            - package.json
+            - package-lock.json
+            - Dockerfile
+            - .env
+            - .env.*
+            - "*.log"
+
+        - action: rebuild
+          path: ./API/package.json
+
+        - action: rebuild
+          path: ./API/package-lock.json
+
+        - action: rebuild
+          path: ./API/Dockerfile
+
+  appweb:
+    command:
+      - npm
+      - start
+      - --
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8100"
+      - --poll
+      - "1000"
+
+    develop:
+      watch:
+        - action: sync
+          path: ./APPWEB
+          target: /app
+          ignore:
+            - node_modules/
+            - .angular/
+            - www/
+            - dist/
+            - coverage/
+            - package.json
+            - package-lock.json
+            - Dockerfile
+            - .env
+            - .env.*
+            - "*.log"
+
+        - action: rebuild
+          path: ./APPWEB/package.json
+
+        - action: rebuild
+          path: ./APPWEB/package-lock.json
+
+        - action: rebuild
+          path: ./APPWEB/Dockerfile
