@@ -1,35 +1,60 @@
 /** Ionic CSS Variables **/
 
 :root {
-    /* Blue TSM */
-    --ion-color-blue-tsm: #1b6b9e;
-	--ion-color-blue-tsm-rgb: 27,107,158;
-	--ion-color-blue-tsm-contrast: #ffffff;
-	--ion-color-blue-tsm-contrast-rgb: 255,255,255;
-	--ion-color-blue-tsm-shade: #185e8b;
-	--ion-color-blue-tsm-tint: #327aa8;
+  /* Azul TSM */
+  --ion-color-blue-tsm: #1b6b9e;
+  --ion-color-blue-tsm-rgb: 27, 107, 158;
+  --ion-color-blue-tsm-contrast: #ffffff;
+  --ion-color-blue-tsm-contrast-rgb: 255, 255, 255;
+  --ion-color-blue-tsm-shade: #185e8b;
+  --ion-color-blue-tsm-tint: #327aa8;
 
-    /* Grey TSM */
-    --ion-color-grey-tsm: #a3a7ac;
-	--ion-color-grey-tsm-rgb: 163,167,172;
-	--ion-color-grey-tsm-contrast: #000000;
-	--ion-color-grey-tsm-contrast-rgb: 0,0,0;
-	--ion-color-grey-tsm-shade: #8f9397;
-	--ion-color-grey-tsm-tint: #acb0b4;
+  /* Gris TSM */
+  --ion-color-grey-tsm: #a3a7ac;
+  --ion-color-grey-tsm-rgb: 163, 167, 172;
+  --ion-color-grey-tsm-contrast: #000000;
+  --ion-color-grey-tsm-contrast-rgb: 0, 0, 0;
+  --ion-color-grey-tsm-shade: #8f9397;
+  --ion-color-grey-tsm-tint: #acb0b4;
 
-    /** light **/
-    --ion-color-light: #f1f1f6;
-    --ion-color-light-rgb: 244, 245, 248;
-    --ion-color-light-contrast: #000000;
-    --ion-color-light-contrast-rgb: 0, 0, 0;
-    --ion-color-light-shade: #d7d8da;
-    --ion-color-light-tint: #f1f1f6;
+  /* Color claro */
+  --ion-color-light: #f1f1f6;
+  --ion-color-light-rgb: 241, 241, 246;
+  --ion-color-light-contrast: #000000;
+  --ion-color-light-contrast-rgb: 0, 0, 0;
+  --ion-color-light-shade: #d4d4d8;
+  --ion-color-light-tint: #f2f2f7;
 
-    /** primary **/
-    --ion-color-primary: var(--ion-color-blue-tsm);
-    --ion-color-primary-rgb: 56, 128, 255;
-    --ion-color-primary-contrast: #ffffff;
-    --ion-color-primary-contrast-rgb: 255, 255, 255;
-    --ion-color-primary-shade: #3171e0;
-    --ion-color-primary-tint: #4c8dff;
+  /* El color primario utiliza la paleta azul TSM completa */
+  --ion-color-primary: var(--ion-color-blue-tsm);
+  --ion-color-primary-rgb: var(--ion-color-blue-tsm-rgb);
+  --ion-color-primary-contrast: var(--ion-color-blue-tsm-contrast);
+  --ion-color-primary-contrast-rgb: var(--ion-color-blue-tsm-contrast-rgb);
+  --ion-color-primary-shade: var(--ion-color-blue-tsm-shade);
+  --ion-color-primary-tint: var(--ion-color-blue-tsm-tint);
+
+  /* Apariencia base */
+  --ion-background-color: #ffffff;
+  --ion-background-color-rgb: 255, 255, 255;
+  --ion-text-color: #222222;
+  --ion-text-color-rgb: 34, 34, 34;
+}
+
+/* Permiten utilizar color="blue-tsm" y color="grey-tsm" */
+.ion-color-blue-tsm {
+  --ion-color-base: var(--ion-color-blue-tsm);
+  --ion-color-base-rgb: var(--ion-color-blue-tsm-rgb);
+  --ion-color-contrast: var(--ion-color-blue-tsm-contrast);
+  --ion-color-contrast-rgb: var(--ion-color-blue-tsm-contrast-rgb);
+  --ion-color-shade: var(--ion-color-blue-tsm-shade);
+  --ion-color-tint: var(--ion-color-blue-tsm-tint);
+}
+
+.ion-color-grey-tsm {
+  --ion-color-base: var(--ion-color-grey-tsm);
+  --ion-color-base-rgb: var(--ion-color-grey-tsm-rgb);
+  --ion-color-contrast: var(--ion-color-grey-tsm-contrast);
+  --ion-color-contrast-rgb: var(--ion-color-grey-tsm-contrast-rgb);
+  --ion-color-shade: var(--ion-color-grey-tsm-shade);
+  --ion-color-tint: var(--ion-color-grey-tsm-tint);
 }

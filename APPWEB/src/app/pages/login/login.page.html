@@ -1,0 +1,99 @@
+<ion-content [fullscreen]="true">
+  <div class="login-container">
+    <div class="left-panel">
+      <img
+        src="assets/img/login-illustration2.jpg"
+        alt=""
+      >
+
+      <div class="overlay"></div>
+
+      <div class="left-message">
+        <h1>Mesa de Ayuda TI</h1>
+        <p>Transportes Santa María y PetroAmerica</p>
+      </div>
+    </div>
+
+    <div class="right-panel">
+      <main class="login-card">
+        <img
+          src="assets/img/logo2.png"
+          class="logo"
+          alt="Transportes Santa María"
+        >
+
+        <h2>Iniciar sesión</h2>
+
+        <p class="subtitle">
+          Mesa de Ayuda TI<br>
+          TSM y PetroAmerica
+        </p>
+
+        <ion-item lines="none" class="input-item">
+          <ion-input
+            #email="ngModel"
+            name="email"
+            type="email"
+            label="Correo corporativo"
+            labelPlacement="stacked"
+            placeholder="nombre@empresa.cl"
+            autocomplete="username"
+            inputmode="email"
+            enterkeyhint="next"
+            required
+            email
+            [(ngModel)]="credentials.email"
+            (keyup.enter)="passwordInput.setFocus()"
+          ></ion-input>
+        </ion-item>
+
+        <ion-item lines="none" class="input-item">
+          <ion-input
+            #passwordInput
+            name="password"
+            label="Contraseña"
+            labelPlacement="stacked"
+            placeholder="Ingresa tu contraseña"
+            autocomplete="current-password"
+            [clearOnEdit]="false"
+            [type]="showPassword ? 'text' : 'password'"
+            required
+            [(ngModel)]="credentials.password"
+          ></ion-input>
+
+          <ion-button
+            slot="end"
+            type="button"
+            fill="clear"
+            class="password-toggle"
+            [attr.aria-label]="
+              showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'
+            "
+            [attr.aria-pressed]="showPassword"
+            (click)="showHide()"
+          >
+            {{ showPassword ? 'Ocultar' : 'Mostrar' }}
+          </ion-button>
+        </ion-item>
+
+        <p id="login-status" class="prototype-note">
+          Prototipo. El inicio de sesión todavía no está habilitado.
+        </p>
+
+        <ion-button
+          expand="block"
+          class="login-btn"
+          color="primary"
+          [disabled]="true"
+          aria-describedby="login-status"
+        >
+          Ingresar
+        </ion-button>
+
+        <div class="version">
+          Mesa de Ayuda TI · Prototipo académico
+        </div>
+      </main>
+    </div>
+  </div>
+</ion-content>
