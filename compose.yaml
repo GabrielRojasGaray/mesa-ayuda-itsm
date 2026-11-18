@@ -3,11 +3,39 @@ services:
     build: ./API
     environment:
       PORT: 8010
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${MYSQL_DATABASE:?Falta MYSQL_DATABASE}
+      DB_USER: ${MYSQL_USER:?Falta MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Falta MYSQL_PASSWORD}
+    depends_on:
+      mysql:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8010:8010"
+
   appweb:
     build: ./APPWEB
     environment:
       NG_CLI_ANALYTICS: "false"
     ports:
       - "127.0.0.1:8100:8100"
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Falta MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER:?Falta MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Falta MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Falta MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  mysql_data:
