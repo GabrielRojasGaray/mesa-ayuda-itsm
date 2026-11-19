@@ -6,12 +6,18 @@ const { Writable } = require('node:stream');
 const db = require('../server/config/database');
 const { hashPassword } = require('../server/services/password');
 
-const testUser = {
-  name: 'Usuario de prueba',
-  email: 'usuario@example.com',
-  role: 'usuario',
-  companyCode: 'TSM',
-};
+const testUsers = [
+  {
+    name: 'Usuario de prueba TSM',
+    email: 'usuario.prueba@tsm.cl',
+    role: 'usuario',
+  },
+  {
+    name: 'Usuario de prueba PetroAmerica',
+    email: 'usuario.prueba@petroamerica.cl',
+    role: 'usuario',
+  },
+];
 
 let hidden = false;
 
@@ -43,75 +49,85 @@ async function askPassword(message) {
   }
 }
 
+async function createTestUser(testUser) {
+  const [existingUsers] = await db.execute(
+    'SELECT id FROM users WHERE email = ?',
+    [testUser.email]
+  );
+
+  if (existingUsers.length > 0) {
+    console.log(`${testUser.email}: ya existe. No se modificó.`);
+    return;
+  }
+
+  const [roles] = await db.execute(
+    'SELECT id FROM roles WHERE name = ?',
+    [testUser.role]
+  );
+
+  if (roles.length !== 1) {
+    throw new Error(`No se encontró el rol ${testUser.role}.`);
+  }
+
+  const domain = testUser.email.split('@')[1];
+
+  const [companies] = await db.execute(
+    'SELECT id, code FROM companies WHERE email_domain = ?',
+    [domain]
+  );
+
+  if (companies.length !== 1) {
+    throw new Error(`No se encontró empresa para el dominio ${domain}.`);
+  }
+
+  console.log(`\nCreando: ${testUser.email}`);
+  console.log(`Empresa: ${companies[0].code}`);
+
+  const password = await askPassword('Contraseña de prueba: ');
+
+  if (
+    password.length < 12 ||
+    Buffer.byteLength(password, 'utf8') > 72
+  ) {
+    throw new Error(
+      'Usa al menos 12 caracteres y un máximo de 72 bytes.'
+    );
+  }
+
+  const confirmation = await askPassword('Repite la contraseña: ');
+
+  if (password !== confirmation) {
+    throw new Error('Las contraseñas no coinciden.');
+  }
+
+  const passwordHash = await hashPassword(password);
+
+  await db.execute(
+    `INSERT INTO users
+       (role_id, company_id, name, email, password_hash)
+     VALUES (?, ?, ?, ?, ?)`,
+    [
+      roles[0].id,
+      companies[0].id,
+      testUser.name,
+      testUser.email,
+      passwordHash,
+    ]
+  );
+
+  console.log('Usuario creado correctamente.');
+}
+
 async function main() {
   try {
-    const [existingUsers] = await db.execute(
-      'SELECT id FROM users WHERE email = ?',
-      [testUser.email]
-    );
-
-    if (existingUsers.length > 0) {
-      console.log('El usuario de prueba ya existe. No se modificó.');
-      return;
+    for (const testUser of testUsers) {
+      await createTestUser(testUser);
     }
 
-    const [roles] = await db.execute(
-      'SELECT id FROM roles WHERE name = ?',
-      [testUser.role]
-    );
-
-    if (roles.length !== 1) {
-      throw new Error('No se encontró el rol usuario.');
-    }
-
-    const [companies] = await db.execute(
-      'SELECT id FROM companies WHERE code = ?',
-      [testUser.companyCode]
-    );
-
-    if (companies.length !== 1) {
-      throw new Error('No se encontró la empresa TSM.');
-    }
-
-    const password = await askPassword('Contraseña de prueba: ');
-
-    if (
-      password.length < 12 ||
-      Buffer.byteLength(password, 'utf8') > 72
-    ) {
-      throw new Error(
-        'Usa al menos 12 caracteres y un máximo de 72 bytes.'
-      );
-    }
-
-    const confirmation = await askPassword('Repite la contraseña: ');
-
-    if (password !== confirmation) {
-      throw new Error('Las contraseñas no coinciden.');
-    }
-
-    const passwordHash = await hashPassword(password);
-
-    await db.execute(
-      `INSERT INTO users
-         (role_id, company_id, name, email, password_hash)
-       VALUES (?, ?, ?, ?, ?)`,
-      [
-        roles[0].id,
-        companies[0].id,
-        testUser.name,
-        testUser.email,
-        passwordHash,
-      ]
-    );
-
-    console.log('Usuario de prueba creado correctamente.');
-    console.log(`Correo: ${testUser.email}`);
-    console.log(`Rol: ${testUser.role}`);
-    console.log(`Empresa: ${testUser.companyCode}`);
+    console.log('\nProceso finalizado.');
   } catch (error) {
     console.error(
-      'No se pudo crear el usuario:',
+      'No se pudo completar la creación:',
       error.code || error.message
     );
     process.exitCode = 1;
