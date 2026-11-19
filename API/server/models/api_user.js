@@ -10,6 +10,7 @@ async function findByEmail(email) {
        u.email,
        u.password_hash,
        u.is_active,
+       u.company_id,
        r.name AS role
      FROM users AS u
      INNER JOIN roles AS r ON r.id = u.role_id
