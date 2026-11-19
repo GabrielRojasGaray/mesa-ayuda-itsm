@@ -5,6 +5,8 @@ import {
   Routes,
 } from '@angular/router';
 
+import { authGuard } from './guards/auth.guard';
+
 const routes: Routes = [
   {
     path: '',
@@ -20,6 +22,7 @@ const routes: Routes = [
   },
   {
     path: 'home',
+    canActivate: [authGuard],
     loadChildren: () =>
       import('./pages/home/home.module').then(
         m => m.HomePageModule
@@ -39,6 +42,4 @@ const routes: Routes = [
   ],
   exports: [RouterModule],
 })
-export class AppRoutingModule {
-  
-}
+export class AppRoutingModule {}

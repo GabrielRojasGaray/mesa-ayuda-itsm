@@ -29,66 +29,82 @@
           TSM y PetroAmerica
         </p>
 
-        <ion-item lines="none" class="input-item">
-          <ion-input
-            #email="ngModel"
-            name="email"
-            type="email"
-            label="Correo corporativo"
-            labelPlacement="stacked"
-            placeholder="nombre@empresa.cl"
-            autocomplete="username"
-            inputmode="email"
-            enterkeyhint="next"
-            required
-            email
-            [(ngModel)]="credentials.email"
-            (keyup.enter)="passwordInput.setFocus()"
-          ></ion-input>
-        </ion-item>
+        <form
+          #loginForm="ngForm"
+          (ngSubmit)="signIn(loginForm)"
+          [attr.aria-busy]="isSubmitting"
+          novalidate
+        >
+          <ion-item lines="none" class="input-item">
+            <ion-input
+              name="email"
+              type="email"
+              label="Correo corporativo"
+              labelPlacement="stacked"
+              placeholder="nombre@empresa.cl"
+              autocomplete="username"
+              inputmode="email"
+              enterkeyhint="next"
+              [maxlength]="254"
+              [disabled]="isSubmitting"
+              required
+              email
+              [(ngModel)]="credentials.email"
+              (keydown.enter)="$event.preventDefault(); passwordInput.setFocus()"
+            ></ion-input>
+          </ion-item>
 
-        <ion-item lines="none" class="input-item">
-          <ion-input
-            #passwordInput
-            name="password"
-            label="Contraseña"
-            labelPlacement="stacked"
-            placeholder="Ingresa tu contraseña"
-            autocomplete="current-password"
-            [clearOnEdit]="false"
-            [type]="showPassword ? 'text' : 'password'"
-            required
-            [(ngModel)]="credentials.password"
-          ></ion-input>
+          <ion-item lines="none" class="input-item">
+            <ion-input
+              #passwordInput
+              name="password"
+              label="Contraseña"
+              labelPlacement="stacked"
+              placeholder="Ingresa tu contraseña"
+              autocomplete="current-password"
+              enterkeyhint="go"
+              [clearOnEdit]="false"
+              [type]="showPassword ? 'text' : 'password'"
+              [disabled]="isSubmitting"
+              required
+              [(ngModel)]="credentials.password"
+              (keydown.enter)="$event.preventDefault(); signIn(loginForm)"
+            ></ion-input>
+
+            <ion-button
+              slot="end"
+              type="button"
+              fill="clear"
+              class="password-toggle"
+              [disabled]="isSubmitting"
+              [attr.aria-label]="
+                showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'
+              "
+              [attr.aria-pressed]="showPassword"
+              (click)="showHide()"
+            >
+              {{ showPassword ? 'Ocultar' : 'Mostrar' }}
+            </ion-button>
+          </ion-item>
+
+          <p
+            *ngIf="errorMessage"
+            class="prototype-note"
+            role="alert"
+          >
+            {{ errorMessage }}
+          </p>
 
           <ion-button
-            slot="end"
-            type="button"
-            fill="clear"
-            class="password-toggle"
-            [attr.aria-label]="
-              showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'
-            "
-            [attr.aria-pressed]="showPassword"
-            (click)="showHide()"
+            type="submit"
+            expand="block"
+            class="login-btn"
+            color="primary"
+            [disabled]="isSubmitting || loginForm.invalid"
           >
-            {{ showPassword ? 'Ocultar' : 'Mostrar' }}
+            {{ isSubmitting ? 'Ingresando…' : 'Ingresar' }}
           </ion-button>
-        </ion-item>
-
-        <p id="login-status" class="prototype-note">
-          Prototipo. El inicio de sesión todavía no está habilitado.
-        </p>
-
-        <ion-button
-          expand="block"
-          class="login-btn"
-          color="primary"
-          [disabled]="true"
-          aria-describedby="login-status"
-        >
-          Ingresar
-        </ion-button>
+        </form>
 
         <div class="version">
           Mesa de Ayuda TI · Prototipo académico

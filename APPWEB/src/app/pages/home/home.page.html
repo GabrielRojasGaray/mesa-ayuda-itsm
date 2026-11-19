@@ -1,8 +1,26 @@
 <ion-header>
-  <ion-toolbar color="primary"><ion-title>Mesa de ayuda TI</ion-title></ion-toolbar>
+  <ion-toolbar color="primary">
+    <ion-title>Mesa de Ayuda TI</ion-title>
+
+    <ion-buttons slot="end">
+      <ion-button (click)="signOut()">
+        Cerrar sesión
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
 </ion-header>
+
 <ion-content class="ion-padding">
-  <h1>Transportes Santa María y PetroAmerica</h1>
+  <ng-container *ngIf="user as currentUser">
+    <h1>Bienvenido, {{ currentUser.name }}</h1>
+
+    <p>{{ currentUser.email }}</p>
+
+    <p>
+      Rol: {{ roleLabels[currentUser.role] }}
+    </p>
+  </ng-container>
+
+  <p>Transportes Santa María y PetroAmerica</p>
   <p>Prototipo académico del Taller de Integración.</p>
-  <p>.</p>
 </ion-content>
