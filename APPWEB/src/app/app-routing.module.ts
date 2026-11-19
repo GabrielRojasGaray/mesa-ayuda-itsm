@@ -29,6 +29,14 @@ const routes: Routes = [
       ),
   },
   {
+    path: 'ticket-create',
+    canActivate: [authGuard],
+    loadChildren: () =>
+      import('./pages/ticket-create/ticket-create.module').then(
+        m => m.TicketCreatePageModule
+      ),
+  },
+  {
     path: '**',
     redirectTo: 'login',
   },

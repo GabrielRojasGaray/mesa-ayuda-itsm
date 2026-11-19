@@ -1,0 +1,147 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home"></ion-back-button>
+    </ion-buttons>
+
+    <ion-title>Nuevo ticket</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="ticket-container">
+    <h1>Registrar solicitud</h1>
+
+    <p>Describe el problema para que el equipo TI pueda atenderlo.</p>
+
+    <p *ngIf="isLoading" role="status">
+      Cargando opciones…
+    </p>
+
+    <p *ngIf="errorMessage" class="error-message" role="alert">
+      {{ errorMessage }}
+    </p>
+
+    <ion-button
+      *ngIf="!isLoading && !options"
+      fill="outline"
+      (click)="loadOptions()"
+    >
+      Volver a cargar opciones
+    </ion-button>
+
+    <section *ngIf="createdCode" role="status">
+      <h2>Ticket registrado</h2>
+      <p><strong>{{ createdCode }}</strong></p>
+      <p>Estado: Abierto</p>
+
+      <ion-button routerLink="/home" routerDirection="root">
+        Volver al inicio
+      </ion-button>
+    </section>
+
+    <form
+      *ngIf="options && !createdCode"
+      #ticketForm="ngForm"
+      (ngSubmit)="submit(ticketForm)"
+      [attr.aria-busy]="isSubmitting"
+      novalidate
+    >
+      <p>
+        <strong>Empresa:</strong> {{ options.company.name }}
+      </p>
+
+      <ion-item>
+        <ion-select
+          name="areaId"
+          label="Área solicitante"
+          labelPlacement="stacked"
+          placeholder="Selecciona un área"
+          interface="popover"
+          required
+          [disabled]="isSubmitting"
+          [(ngModel)]="ticket.areaId"
+        >
+          <ion-select-option
+            *ngFor="let area of options.areas"
+            [value]="area.id"
+          >
+            {{ area.name }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-item>
+        <ion-select
+          name="categoryId"
+          label="Categoría"
+          labelPlacement="stacked"
+          placeholder="Selecciona una categoría"
+          interface="popover"
+          required
+          [disabled]="isSubmitting"
+          [(ngModel)]="ticket.categoryId"
+        >
+          <ion-select-option
+            *ngFor="let category of options.categories"
+            [value]="category.id"
+          >
+            {{ category.name }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-item>
+        <ion-select
+          name="urgency"
+          label="Urgencia percibida"
+          labelPlacement="stacked"
+          placeholder="Selecciona la urgencia"
+          interface="popover"
+          required
+          [disabled]="isSubmitting"
+          [(ngModel)]="ticket.urgency"
+        >
+          <ion-select-option
+            *ngFor="let urgency of options.urgencies"
+            [value]="urgency"
+          >
+            {{ urgency }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <p class="help-text">
+        La prioridad técnica será evaluada por el equipo TI.
+      </p>
+
+      <ion-item>
+        <ion-textarea
+          name="description"
+          label="Descripción"
+          labelPlacement="stacked"
+          placeholder="Indica qué ocurrió y cómo afecta tu trabajo."
+          [autoGrow]="true"
+          [rows]="5"
+          [maxlength]="5000"
+          [counter]="true"
+          required
+          [disabled]="isSubmitting"
+          [(ngModel)]="ticket.description"
+        ></ion-textarea>
+      </ion-item>
+
+      <ion-button
+        type="submit"
+        expand="block"
+        [disabled]="
+          isSubmitting ||
+          ticketForm.invalid ||
+          !ticket.description.trim()
+        "
+      >
+        {{ isSubmitting ? 'Registrando…' : 'Registrar ticket' }}
+      </ion-button>
+    </form>
+  </main>
+</ion-content>

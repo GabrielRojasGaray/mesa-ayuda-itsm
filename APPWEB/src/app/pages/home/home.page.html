@@ -12,6 +12,9 @@
 
 <ion-content class="ion-padding">
   <ng-container *ngIf="user as currentUser">
+    <ion-button *ngIf="currentUser.role === 'usuario'" routerLink="/ticket-create">
+      Nuevo ticket
+    </ion-button>
     <h1>Bienvenido, {{ currentUser.name }}</h1>
 
     <p>{{ currentUser.email }}</p>

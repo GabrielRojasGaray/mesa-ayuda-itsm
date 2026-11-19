@@ -1,0 +1,44 @@
+ion-content {
+  --background: var(--ion-color-light);
+}
+
+.ticket-container {
+  box-sizing: border-box;
+  max-width: 760px;
+  margin: 24px auto;
+  padding: 28px;
+  background: #ffffff;
+  border-radius: 12px;
+}
+
+h1 {
+  margin-top: 0;
+  color: var(--ion-color-primary);
+}
+
+ion-item {
+  --padding-start: 0;
+  margin-bottom: 18px;
+}
+
+ion-button[type='submit'] {
+  margin-top: 24px;
+  min-height: 48px;
+  text-transform: none;
+}
+
+.help-text {
+  color: #626b78;
+  font-size: 14px;
+}
+
+.error-message {
+  color: #a11919;
+}
+
+@media (max-width: 600px) {
+  .ticket-container {
+    margin: 16px;
+    padding: 20px;
+  }
+}
