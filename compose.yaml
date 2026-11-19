@@ -8,6 +8,7 @@ services:
       DB_NAME: ${MYSQL_DATABASE:?Falta MYSQL_DATABASE}
       DB_USER: ${MYSQL_USER:?Falta MYSQL_USER}
       DB_PASSWORD: ${MYSQL_PASSWORD:?Falta MYSQL_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET}
     depends_on:
       mysql:
         condition: service_healthy
