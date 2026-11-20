@@ -17,6 +17,21 @@ const testUsers = [
     email: 'usuario.prueba@petroamerica.cl',
     role: 'usuario',
   },
+  {
+    name: 'Analista de prueba 1',
+    email: 'analista1.prueba@tsm.cl',
+    role: 'analista',
+  },
+  {
+    name: 'Analista de prueba 2',
+    email: 'analista2.prueba@tsm.cl',
+    role: 'analista',
+  },
+  {
+    name: 'Administrador de prueba',
+    email: 'administrador.prueba@tsm.cl',
+    role: 'administrador',
+  },
 ];
 
 let hidden = false;

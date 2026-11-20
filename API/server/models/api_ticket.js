@@ -49,6 +49,65 @@ async function create({
     };
 }
 
+async function claim({
+  ticketId,
+  userId,
+  technicalPriority,
+}) {
+  const [result] = await db.execute(
+    `UPDATE tickets AS t
+     INNER JOIN users AS u
+       ON u.id = ?
+       AND u.is_active = TRUE
+     INNER JOIN roles AS r
+       ON r.id = u.role_id
+       AND r.name IN ('analista', 'administrador')
+     SET
+       t.assigned_to = u.id,
+       t.technical_priority = ?
+     WHERE t.id = ?
+       AND t.assigned_to IS NULL
+       AND t.status = 'Abierto'`,
+    [
+      userId,
+      technicalPriority,
+      ticketId,
+    ]
+  );
+
+  return result.affectedRows === 1;
+}
+
+async function assign({
+  ticketId,
+  assignedTo,
+  technicalPriority,
+}) {
+  const [result] = await db.execute(
+    `UPDATE tickets AS t
+     INNER JOIN users AS u
+       ON u.id = ?
+       AND u.is_active = TRUE
+     INNER JOIN roles AS r
+       ON r.id = u.role_id
+       AND r.name IN ('analista', 'administrador')
+     SET
+       t.assigned_to = u.id,
+       t.technical_priority = ?
+     WHERE t.id = ?
+       AND t.status IN ('Abierto', 'En Proceso')`,
+    [
+      assignedTo,
+      technicalPriority,
+      ticketId,
+    ]
+  );
+
+  return result.affectedRows === 1;
+}
+
 module.exports = {
     create,
+    claim,
+    assign,
 };
