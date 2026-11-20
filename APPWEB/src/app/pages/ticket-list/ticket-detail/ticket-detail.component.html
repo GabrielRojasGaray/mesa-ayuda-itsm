@@ -1,0 +1,90 @@
+<p>ticket-detail works!</p>
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-title>
+      {{ ticket?.code || 'Detalle del ticket' }}
+    </ion-title>
+
+    <ion-buttons slot="end">
+      <ion-button (click)="close()">
+        Cerrar
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="detail-container">
+    <p *ngIf="isLoading" role="status">
+      Cargando detalle…
+    </p>
+
+    <section *ngIf="errorMessage" role="alert">
+      <p class="error-message">{{ errorMessage }}</p>
+
+      <ion-button fill="outline" (click)="loadDetail()">
+        Volver a intentar
+      </ion-button>
+    </section>
+
+    <ng-container *ngIf="ticket as currentTicket">
+      <h1>{{ currentTicket.code }}</h1>
+
+      <p class="status">{{ currentTicket.status }}</p>
+
+      <dl class="detail-grid">
+        <div>
+          <dt>Empresa</dt>
+          <dd>{{ currentTicket.company }}</dd>
+        </div>
+
+        <div>
+          <dt>Área solicitante</dt>
+          <dd>{{ currentTicket.area }}</dd>
+        </div>
+
+        <div>
+          <dt>Solicitante</dt>
+          <dd>
+            {{ currentTicket.requesterName }}<br>
+            {{ currentTicket.requesterEmail }}
+          </dd>
+        </div>
+
+        <div>
+          <dt>Categoría</dt>
+          <dd>{{ currentTicket.category }}</dd>
+        </div>
+
+        <div>
+          <dt>Urgencia del solicitante</dt>
+          <dd>{{ currentTicket.urgency }}</dd>
+        </div>
+
+        <div>
+          <dt>Prioridad técnica</dt>
+          <dd>
+            {{ currentTicket.technicalPriority || 'Sin evaluar' }}
+          </dd>
+        </div>
+
+        <div>
+          <dt>Responsable</dt>
+          <dd>{{ currentTicket.assignedName || 'Sin asignar' }}</dd>
+        </div>
+
+        <div>
+          <dt>Fecha de creación</dt>
+          <dd>
+            {{ currentTicket.createdAt | date:'dd/MM/yyyy HH:mm' }}
+          </dd>
+        </div>
+      </dl>
+
+      <section class="description-section">
+        <h2>Descripción</h2>
+        <p class="description">{{ currentTicket.description }}</p>
+      </section>
+    </ng-container>
+  </main>
+</ion-content>

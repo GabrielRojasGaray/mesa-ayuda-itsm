@@ -36,10 +36,16 @@ const routes: Routes = [
         m => m.TicketCreatePageModule
       ),
   },
+   {
+    path: 'ticket-list',
+    loadChildren: () => import('./pages/ticket-list/ticket-list.module').then( m => m.TicketListPageModule)
+  },
   {
     path: '**',
     redirectTo: 'login',
   },
+ 
+
 ];
 
 @NgModule({

@@ -1,0 +1,102 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home"></ion-back-button>
+    </ion-buttons>
+
+    <ion-title>Bandeja de tickets</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="list-container">
+    <div class="heading">
+      <div>
+        <h1>Mesa de ayuda</h1>
+        <p>Consulta las solicitudes pendientes y asignadas.</p>
+      </div>
+
+      <ion-button fill="outline" [disabled]="isLoading" (click)="loadTickets()">
+        Actualizar
+      </ion-button>
+    </div>
+
+    <ion-item class="filter">
+      <ion-select label="Bandeja" labelPlacement="stacked" interface="popover" [value]="filter" [disabled]="isLoading"
+        (ionChange)="changeFilter($event.detail.value)">
+        <ion-select-option value="unassigned">
+          Sin asignar
+        </ion-select-option>
+
+        <ion-select-option value="mine">
+          Mis tickets
+        </ion-select-option>
+
+        <ion-select-option *ngIf="isAdministrator" value="all">
+          Todos
+        </ion-select-option>
+      </ion-select>
+    </ion-item>
+
+    <p *ngIf="isLoading" role="status">
+      Cargando tickets…
+    </p>
+
+    <p *ngIf="errorMessage" class="error-message" role="alert">
+      {{ errorMessage }}
+    </p>
+
+    <p *ngIf="!isLoading && !errorMessage && tickets.length === 0" role="status">
+      No hay tickets en esta bandeja.
+    </p>
+
+    <div *ngIf="!isLoading && !errorMessage && tickets.length > 0" class="ticket-grid">
+      <article *ngFor="let ticket of tickets; trackBy: trackTicket" class="ticket-card">
+        <div class="ticket-heading">
+          <h2>{{ ticket.code }}</h2>
+          <span class="status">{{ ticket.status }}</span>
+        </div>
+
+        <p class="company">{{ ticket.company }}</p>
+
+        <dl>
+          <div>
+            <dt>Área</dt>
+            <dd>{{ ticket.area }}</dd>
+          </div>
+
+          <div>
+            <dt>Categoría</dt>
+            <dd>{{ ticket.category }}</dd>
+          </div>
+
+          <div>
+            <dt>Urgencia del solicitante</dt>
+            <dd [class.high-urgency]="ticket.urgency === 'Alta'">
+              {{ ticket.urgency }}
+            </dd>
+          </div>
+
+          <div>
+            <dt>Prioridad técnica</dt>
+            <dd>{{ ticket.technicalPriority || 'Sin evaluar' }}</dd>
+          </div>
+
+          <div>
+            <dt>Responsable</dt>
+            <dd>{{ ticket.assignedName || 'Sin asignar' }}</dd>
+          </div>
+
+          <div>
+            <dt>Creado</dt>
+            <dd>{{ ticket.createdAt | date:'dd/MM/yyyy HH:mm' }}</dd>
+          </div>
+        </dl>
+        <ion-button expand="block" fill="outline" [disabled]="isDetailOpen"
+          [attr.aria-label]="'Ver detalle de ' + ticket.code" (click)="openDetail(ticket.id)">
+          Ver detalle
+        </ion-button>
+      </article>
+    </div>
+  </main>
+</ion-content>

@@ -43,6 +43,40 @@ export interface CreateTicketResponse {
   };
 }
 
+export type TicketFilter = 'unassigned' | 'mine' | 'all';
+
+export type TechnicalPriority = 'Baja' | 'Media' | 'Alta' | 'Crítica';
+
+export interface TicketListItem {
+  id: number;
+  code: string;
+  company: string;
+  area: string;
+  category: string;
+  urgency: TicketUrgency;
+  technicalPriority: TechnicalPriority | null;
+  assignedTo: number | null;
+  assignedName: string | null;
+  status: 'Abierto' | 'En Proceso' | 'Resuelto' | 'Cerrado';
+  createdAt: string;
+}
+
+export interface TicketListResponse {
+  successful: boolean;
+  tickets: TicketListItem[];
+}
+
+export interface TicketDetail extends TicketListItem {
+  requesterName: string;
+  requesterEmail: string;
+  description: string;
+}
+
+export interface TicketDetailResponse {
+  successful: boolean;
+  ticket: TicketDetail;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -76,6 +110,25 @@ export class TicketService {
       }
     );
   }
+
+  list(filter: TicketFilter): Observable<TicketListResponse> {
+  return this.http.get<TicketListResponse>(
+    '/api/ticket/',
+    {
+      params: { filter },
+      headers: this.authorizationHeaders(),
+    }
+  );
+}
+
+getDetail(ticketId: number): Observable<TicketDetailResponse> {
+  return this.http.get<TicketDetailResponse>(
+    `/api/ticket/${ticketId}/`,
+    {
+      headers: this.authorizationHeaders(),
+    }
+  );
+}
 
   private authorizationHeaders(): HttpHeaders {
     const token = this.authService.getToken();
