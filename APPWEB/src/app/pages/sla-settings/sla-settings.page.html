@@ -1,0 +1,262 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home"></ion-back-button>
+    </ion-buttons>
+
+    <ion-title>Configuración SLA</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="settings-container">
+    <h1>Acuerdos de nivel de servicio</h1>
+
+    <ion-button fill="outline" [disabled]="isBusy" (click)="loadVersions()">
+      Recargar versiones
+    </ion-button>
+
+    <p class="help-text">
+      Cada sección se guarda por separado.
+      Cambiar de versión o recargar descarta cambios sin guardar.
+      Los borradores nuevos copian únicamente los datos guardados.
+    </p>
+
+    <ion-item>
+      <ion-select label="Versión" labelPlacement="stacked" interface="popover" placeholder="Selecciona una versión"
+        [value]="selectedPolicyId" [disabled]="isBusy" (ionChange)="selectPolicy($event.detail.value)">
+        <ion-select-option *ngFor="let version of policies" [value]="version.id">
+          #{{ version.id }} · {{ version.name }} · {{ version.status }}
+        </ion-select-option>
+      </ion-select>
+    </ion-item>
+
+    <p *ngIf="isLoading" role="status">Cargando…</p>
+
+    <p *ngIf="errorMessage" class="error-message" role="alert">
+      {{ errorMessage }}
+    </p>
+
+    <p *ngIf="successMessage" class="success-message" role="status">
+      {{ successMessage }}
+    </p>
+
+    <ng-container *ngIf="policy as currentPolicy">
+      <h2>{{ currentPolicy.name }}</h2>
+
+      <p>Versión: {{ currentPolicy.id }}</p>
+      <p>Estado: {{ currentPolicy.status }}</p>
+      <p>Zona horaria: {{ currentPolicy.timezone }}</p>
+
+      <p>
+        Solo los borradores permiten cambios.
+        Guardar o copiar una versión no la activa.
+      </p>
+
+      <section *ngIf="currentPolicy.status === 'Borrador'" class="settings-section">
+        <h2>Activar esta versión</h2>
+
+        <p>
+          Guarda y revisa todas las secciones antes de activar.
+          Los cambios que no hayas guardado no serán incluidos.
+        </p>
+
+        <ion-item lines="none">
+          <ion-checkbox [disabled]="!canEdit" [(ngModel)]="calendarReviewed" [ngModelOptions]="{ standalone: true }">
+            Confirmo que revisé los plazos, horarios y feriados
+            del periodo en que se utilizará esta versión.
+          </ion-checkbox>
+        </ion-item>
+
+        <ion-button color="primary" [disabled]="!canEdit || !calendarReviewed" (click)="activatePolicy()">
+          Activar versión
+        </ion-button>
+      </section>
+
+      <p *ngIf="currentPolicy.status === 'Activa'" role="status">
+        Esta versión está activa y no admite modificaciones.
+        Para cambiarla, crea un nuevo borrador.
+      </p>
+
+      <p *ngIf="currentPolicy.status === 'Archivada'">
+        Esta versión está archivada y se conserva para consulta.
+      </p>
+
+      <form #draftForm="ngForm" (ngSubmit)="createDraft()" class="settings-section">
+        <h2>Crear un borrador desde esta versión</h2>
+
+        <p>
+          Copia sus plazos, horarios y excepciones sin modificar el original.
+        </p>
+
+        <ion-item>
+          <ion-input name="draftName" label="Nombre del nuevo borrador" labelPlacement="stacked" [maxlength]="100"
+            required [disabled]="isBusy" [(ngModel)]="draftName"></ion-input>
+        </ion-item>
+
+        <ion-button type="submit" [disabled]="isBusy || draftForm.invalid || !draftName.trim()">
+          Crear borrador
+        </ion-button>
+      </form>
+
+      <form #targetsForm="ngForm" (ngSubmit)="saveTargets()" class="settings-section">
+        <h2>Plazos por prioridad</h2>
+
+        <ion-item *ngFor="let target of targets">
+          <ion-input [name]="'hours-' + target.priority" [label]="target.priority + ' · horas laborales'"
+            labelPlacement="stacked" type="number" inputmode="decimal" required [disabled]="!canEdit"
+            [(ngModel)]="target.hours"></ion-input>
+        </ion-item>
+
+        <ion-button type="submit" expand="block" [disabled]="!canEdit || targetsForm.invalid">
+          Guardar plazos
+        </ion-button>
+      </form>
+
+      <form #scheduleForm="ngForm" (ngSubmit)="saveSchedule()" class="settings-section">
+        <h2>Horario semanal</h2>
+
+        <p>
+          Desactiva los días que no se trabaja.
+          Las excepciones por fecha tienen prioridad sobre este horario.
+        </p>
+
+        <section *ngFor="let day of weekdays" class="weekday-card">
+          <ion-item lines="none">
+            <ion-toggle [name]="'enabled-' + day.weekday" [disabled]="!canEdit" [(ngModel)]="day.enabled">
+              {{ day.name }}
+            </ion-toggle>
+          </ion-item>
+
+          <div *ngIf="day.enabled" class="hours-grid">
+            <ion-item>
+              <ion-input [name]="'opens-' + day.weekday" label="Entrada" labelPlacement="stacked" type="time" required
+                [disabled]="!canEdit" [(ngModel)]="day.opensAt"></ion-input>
+            </ion-item>
+
+            <ion-item>
+              <ion-input [name]="'closes-' + day.weekday" label="Salida" labelPlacement="stacked" type="time" required
+                [disabled]="!canEdit" [(ngModel)]="day.closesAt"></ion-input>
+            </ion-item>
+          </div>
+        </section>
+
+        <ion-button type="submit" expand="block" [disabled]="!canEdit || scheduleForm.invalid">
+          Guardar horario semanal
+        </ion-button>
+      </form>
+
+      <section class="settings-section">
+        <h2>Feriados y jornadas especiales</h2>
+
+        <p>
+          Una fecha no laborable no consume horas de SLA.
+          Una jornada especial utiliza el horario definido para esa fecha.
+        </p>
+
+        <p class="help-text">
+          Los feriados no se cargan automáticamente.
+        </p>
+
+        <form #exceptionNgForm="ngForm" (ngSubmit)="saveException()">
+          <h3>
+            {{ isEditingException ? 'Editar excepción' : 'Agregar excepción' }}
+          </h3>
+
+          <ion-item [button]="true" [detail]="true" [disabled]="!canEdit || isEditingException" aria-haspopup="dialog"
+            (click)="openDateModal()">
+            <ion-label>
+              <h3>Fecha</h3>
+              <p>
+                {{
+                isEditingException
+                ? 'La fecha no se modifica durante la edición'
+                : 'Selecciona para cambiar la fecha'
+                }}
+              </p>
+            </ion-label>
+
+            <ion-text slot="end">
+              {{ exceptionForm.date | date:'dd/MM/yyyy':'UTC' }}
+            </ion-text>
+          </ion-item>
+
+          <ion-modal cssClass="sla-date-modal" [isOpen]="isDateModalOpen" (didDismiss)="isDateModalOpen = false">
+            <ng-template>
+              <ion-datetime presentation="date" locale="es-CL" [firstDayOfWeek]="1" [showDefaultButtons]="true"
+                doneText="Seleccionar" cancelText="Cancelar" [value]="calendarInitialDate"
+                (ionChange)="selectExceptionDate($event.detail.value)"></ion-datetime>
+            </ng-template>
+          </ion-modal>
+
+          <ion-item>
+            <ion-input name="exceptionDescription" label="Descripción" labelPlacement="stacked"
+              placeholder="Ejemplo: feriado o cierre de oficina" [maxlength]="200" required [disabled]="!canEdit"
+              [(ngModel)]="exceptionForm.description"></ion-input>
+          </ion-item>
+
+          <ion-item>
+            <ion-toggle name="exceptionWorkingDay" [disabled]="!canEdit" [(ngModel)]="exceptionForm.isWorkingDay">
+              Se trabaja ese día con horario especial
+            </ion-toggle>
+          </ion-item>
+
+          <p *ngIf="!exceptionForm.isWorkingDay" class="help-text">
+            La fecha completa quedará como no laborable.
+          </p>
+
+          <div *ngIf="exceptionForm.isWorkingDay" class="hours-grid">
+            <ion-item>
+              <ion-input name="exceptionOpensAt" label="Entrada" labelPlacement="stacked" type="time" required
+                [disabled]="!canEdit" [(ngModel)]="exceptionForm.opensAt"></ion-input>
+            </ion-item>
+
+            <ion-item>
+              <ion-input name="exceptionClosesAt" label="Salida" labelPlacement="stacked" type="time" required
+                [disabled]="!canEdit" [(ngModel)]="exceptionForm.closesAt"></ion-input>
+            </ion-item>
+          </div>
+
+          <div class="actions">
+            <ion-button type="submit" [disabled]="!canEdit || exceptionNgForm.invalid">
+              {{ isEditingException ? 'Guardar cambios' : 'Agregar fecha' }}
+            </ion-button>
+
+            <ion-button type="button" fill="outline" [disabled]="!canEdit" (click)="resetException()">
+              {{ isEditingException ? 'Cancelar edición' : 'Limpiar' }}
+            </ion-button>
+          </div>
+        </form>
+
+        <h3>Fechas configuradas</h3>
+
+        <p *ngIf="currentPolicy.exceptions.length === 0">
+          No hay excepciones registradas.
+        </p>
+
+        <article *ngFor="let exception of currentPolicy.exceptions" class="exception-card">
+          <h4>{{ exception.date | date:'dd/MM/yyyy':'UTC' }}</h4>
+          <p>{{ exception.description }}</p>
+
+          <p>
+            {{
+            exception.isWorkingDay
+            ? 'Jornada especial: ' + exception.opensAt + ' a ' + exception.closesAt
+            : 'Día no laborable'
+            }}
+          </p>
+
+          <div class="actions">
+            <ion-button fill="outline" [disabled]="!canEdit" (click)="editException(exception)">
+              Editar
+            </ion-button>
+
+            <ion-button fill="outline" color="danger" [disabled]="!canEdit" (click)="deleteException(exception)">
+              Eliminar
+            </ion-button>
+          </div>
+        </article>
+      </section>
+    </ng-container>
+  </main>
+</ion-content>

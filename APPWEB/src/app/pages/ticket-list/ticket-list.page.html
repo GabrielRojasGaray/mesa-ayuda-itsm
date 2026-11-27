@@ -91,6 +91,17 @@
             <dt>Creado</dt>
             <dd>{{ ticket.createdAt | date:'dd/MM/yyyy HH:mm' }}</dd>
           </div>
+          <div>
+            <dt>Vencimiento SLA · Santiago</dt>
+            <dd>{{ ticket.slaDueAt | slaDate }}</dd>
+          </div>
+
+          <div>
+            <dt>Estado del SLA</dt>
+            <dd [class.high-urgency]="ticket.slaState === 'Vencido'">
+              {{ ticket.slaState }}
+            </dd>
+          </div>
         </dl>
         <ion-button expand="block" fill="outline" [disabled]="isDetailOpen"
           [attr.aria-label]="'Ver detalle de ' + ticket.code" (click)="openDetail(ticket.id)">

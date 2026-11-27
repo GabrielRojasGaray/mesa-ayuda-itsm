@@ -36,15 +36,20 @@ const routes: Routes = [
         m => m.TicketCreatePageModule
       ),
   },
-   {
+  {
     path: 'ticket-list',
-    loadChildren: () => import('./pages/ticket-list/ticket-list.module').then( m => m.TicketListPageModule)
+    loadChildren: () => import('./pages/ticket-list/ticket-list.module').then(m => m.TicketListPageModule)
+  },
+
+  {
+    path: 'sla-settings',
+    loadChildren: () => import('./pages/sla-settings/sla-settings.module').then(m => m.SlaSettingsPageModule)
   },
   {
     path: '**',
     redirectTo: 'login',
   },
- 
+
 
 ];
 
@@ -56,4 +61,4 @@ const routes: Routes = [
   ],
   exports: [RouterModule],
 })
-export class AppRoutingModule {}
+export class AppRoutingModule { }

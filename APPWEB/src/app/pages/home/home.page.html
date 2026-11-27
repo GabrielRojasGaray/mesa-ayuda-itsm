@@ -21,6 +21,9 @@
     <ion-button *ngIf="currentUser.role === 'usuario'" routerLink="/ticket-create">
       Nuevo ticket
     </ion-button>
+    <ion-button *ngIf="currentUser.role === 'administrador'" routerLink="/sla-settings">
+      Configuración SLA
+    </ion-button>
     <h1>Bienvenido, {{ currentUser.name }}</h1>
 
     <p>{{ currentUser.email }}</p>

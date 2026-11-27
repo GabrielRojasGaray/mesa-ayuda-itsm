@@ -5,6 +5,7 @@ import { finalize } from 'rxjs';
 import { ModalController } from '@ionic/angular';
 import { TicketDetailComponent } from './ticket-detail/ticket-detail.component';
 
+
 import { AuthService } from '../../services/auth/auth.service';
 import {
   TicketFilter,
@@ -124,37 +125,41 @@ export class TicketListPage {
       });
   }
 
-  async openDetail(ticketId: number): Promise<void> {
-    if (this.isDetailOpen) {
+async openDetail(ticketId: number): Promise<void> {
+  if (this.isDetailOpen) {
+    return;
+  }
+
+  this.isDetailOpen = true;
+
+  try {
+    const modal = await this.modalController.create({
+      component: TicketDetailComponent,
+      componentProps: { ticketId },
+      cssClass: 'ticket-detail-modal',
+      backdropDismiss: false,
+    });
+
+    await modal.present();
+
+    const result = await modal.onDidDismiss();
+
+    if (result.role === 'unauthorized') {
+      this.authService.signOut();
+
+      await this.router.navigateByUrl('/login', {
+        replaceUrl: true,
+      });
       return;
     }
 
-    this.isDetailOpen = true;
-
-    try {
-      const modal = await this.modalController.create({
-        component: TicketDetailComponent,
-        componentProps: { ticketId },
-        cssClass: 'ticket-detail-modal',
-      });
-
-      await modal.present();
-
-      const result = await modal.onDidDismiss();
-
-      if (result.role === 'unauthorized') {
-        this.authService.signOut();
-
-        await this.router.navigateByUrl('/login', {
-          replaceUrl: true,
-        });
-      }
-    } catch {
-      this.errorMessage = 'No se pudo abrir el detalle del ticket.';
-    } finally {
-      this.isDetailOpen = false;
-    }
+    this.loadTickets();
+  } catch {
+    this.errorMessage = 'No se pudo abrir el detalle del ticket.';
+  } finally {
+    this.isDetailOpen = false;
   }
+}
 
   trackTicket(
     _index: number,

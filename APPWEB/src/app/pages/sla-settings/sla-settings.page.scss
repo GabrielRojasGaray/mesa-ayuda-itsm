@@ -1,0 +1,113 @@
+ion-content {
+    --background: var(--ion-color-light);
+}
+
+.settings-container {
+    box-sizing: border-box;
+    max-width: 850px;
+    margin: 24px auto;
+    padding: 28px;
+    background: #ffffff;
+    border-radius: 12px;
+}
+
+h1,
+h2,
+h3 {
+    color: var(--ion-color-primary);
+}
+
+ion-item {
+    --padding-start: 0;
+    margin-bottom: 16px;
+}
+
+.settings-section {
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid #dbe3eb;
+}
+
+.weekday-card,
+.exception-card {
+    margin-bottom: 16px;
+    padding: 12px;
+    border: 1px solid #dbe3eb;
+    border-radius: 10px;
+}
+
+.exception-card h4 {
+    margin: 0 0 8px;
+    color: var(--ion-color-primary);
+}
+
+.exception-card p {
+    overflow-wrap: anywhere;
+}
+
+.hours-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.help-text {
+    color: #626b78;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.error-message {
+    color: #a11919;
+}
+
+.success-message {
+    color: #216038;
+}
+
+@media (max-width: 600px) {
+    .settings-container {
+        margin: 16px;
+        padding: 20px;
+    }
+}
+
+@media (max-width: 480px) {
+    .hours-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.exception-calendar {
+    margin: 20px 0;
+}
+
+.exception-calendar ion-datetime {
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+    border: 1px solid #dbe3eb;
+    border-radius: 12px;
+}
+
+.exception-calendar>p {
+    text-align: center;
+}
+
+ion-modal.sla-date-modal {
+    --width: fit-content;
+    --min-width: 0;
+    --height: auto;
+    --border-radius: 12px;
+}
+
+ion-modal.sla-date-modal ion-datetime {
+    max-width: calc(100vw - 32px);
+}

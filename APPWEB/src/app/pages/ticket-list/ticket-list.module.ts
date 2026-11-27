@@ -8,13 +8,15 @@ import { TicketListPageRoutingModule } from './ticket-list-routing.module';
 
 import { TicketListPage } from './ticket-list.page';
 import { TicketDetailComponent } from './ticket-detail/ticket-detail.component';
+import { SlaDatePipe } from '../../pipes/sla-date.pipe';
 
 @NgModule({
   imports: [
     CommonModule,
     FormsModule,
     IonicModule,
-    TicketListPageRoutingModule
+    TicketListPageRoutingModule,
+    SlaDatePipe
   ],
   declarations: [TicketListPage, TicketDetailComponent]
 })
