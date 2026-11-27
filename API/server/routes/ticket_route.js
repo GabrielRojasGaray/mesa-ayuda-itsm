@@ -6,6 +6,7 @@ const claimCtrl = require('../controllers/ticket_claim_controller');
 const assignmentCtrl = require('../controllers/ticket_assignment_controller');
 const listCtrl = require('../controllers/ticket_list_controller');
 const detailCtrl = require('../controllers/ticket_detail_controller');
+const assigneesCtrl = require('../controllers/ticket_assignees_controller');
 const md_auth = require('../authenticated/authenticated');
 const { allowRoles } = require('../authenticated/authorized');
 
@@ -15,5 +16,7 @@ module.exports = (app) => {
   app.post('/api/ticket/', md_auth.auth, allowRoles('usuario'), ticketCtrl.create);
   app.patch('/api/ticket/:id/claim/', md_auth.auth, allowRoles('analista', 'administrador'), claimCtrl.claim);
   app.patch('/api/ticket/:id/assignment/', md_auth.auth, allowRoles('administrador'), assignmentCtrl.assign);
+  app.get('/api/ticket/assignees/', md_auth.auth, allowRoles('administrador'), assigneesCtrl.list);
   app.get('/api/ticket/:id/', md_auth.auth, allowRoles('analista', 'administrador'), detailCtrl.getDetail);
+  
 };

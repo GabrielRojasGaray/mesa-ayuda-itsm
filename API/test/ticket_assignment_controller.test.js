@@ -104,6 +104,7 @@ test('asigna el responsable solicitado por el administrador', async (t) => {
     {
       ticketId: 2,
       assignedTo: 5,
+      changedBy: 6,
       technicalPriority: 'Alta',
     }
   );

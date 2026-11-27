@@ -1,16 +1,18 @@
 'use strict';
 
 const db = require('../config/database');
+const policyModel = require('./api_sla_policy');
+const { prepareSla } = require('../services/ticket_sla');
 
 async function create({
-    requesterId,
-    areaId,
-    categoryId,
-    urgency,
-    description,
+  requesterId,
+  areaId,
+  categoryId,
+  urgency,
+  description,
 }) {
-    const [result] = await db.execute(
-        `INSERT INTO tickets (
+  const [result] = await db.execute(
+    `INSERT INTO tickets (
        company_id,
        area_id,
        requester_id,
@@ -33,81 +35,208 @@ async function create({
        ON c.id = ?
      WHERE u.id = ?
        AND u.is_active = TRUE`,
-        [
-            urgency,
-            description,
-            areaId,
-            categoryId,
-            requesterId,
-        ]
-    );
-    if (result.affectedRows === 0) {
-        return null;
-    }
-    return {
-        id: result.insertId,
-    };
-}
-
-async function claim({
-  ticketId,
-  userId,
-  technicalPriority,
-}) {
-  const [result] = await db.execute(
-    `UPDATE tickets AS t
-     INNER JOIN users AS u
-       ON u.id = ?
-       AND u.is_active = TRUE
-     INNER JOIN roles AS r
-       ON r.id = u.role_id
-       AND r.name IN ('analista', 'administrador')
-     SET
-       t.assigned_to = u.id,
-       t.technical_priority = ?
-     WHERE t.id = ?
-       AND t.assigned_to IS NULL
-       AND t.status = 'Abierto'`,
     [
-      userId,
-      technicalPriority,
-      ticketId,
+      urgency,
+      description,
+      areaId,
+      categoryId,
+      requesterId,
     ]
   );
 
-  return result.affectedRows === 1;
+  return result.affectedRows === 0
+    ? null
+    : { id: result.insertId };
+}
+
+async function claim({ ticketId, userId, technicalPriority }) {
+  return saveAssignment({
+    ticketId,
+    assignedTo: userId,
+    changedBy: userId,
+    technicalPriority,
+    claimOnly: true,
+  });
 }
 
 async function assign({
   ticketId,
   assignedTo,
+  changedBy,
   technicalPriority,
 }) {
-  const [result] = await db.execute(
-    `UPDATE tickets AS t
-     INNER JOIN users AS u
-       ON u.id = ?
-       AND u.is_active = TRUE
-     INNER JOIN roles AS r
-       ON r.id = u.role_id
-       AND r.name IN ('analista', 'administrador')
-     SET
-       t.assigned_to = u.id,
-       t.technical_priority = ?
-     WHERE t.id = ?
-       AND t.status IN ('Abierto', 'En Proceso')`,
-    [
+  return saveAssignment({
+    ticketId,
+    assignedTo,
+    changedBy,
+    technicalPriority,
+    claimOnly: false,
+  });
+}
+
+async function saveAssignment({
+  ticketId,
+  assignedTo,
+  changedBy,
+  technicalPriority,
+  claimOnly,
+}) {
+  const connection = await db.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    // Evita que la versión activa cambie durante la asignación.
+    const [configuration] = await connection.execute(
+      `SELECT active_policy_id AS activePolicyId
+       FROM sla_configuration
+       WHERE id = 1
+       FOR SHARE`
+    );
+
+    const [tickets] = await connection.execute(
+      `SELECT
+         id,
+         assigned_to AS assignedTo,
+         technical_priority AS technicalPriority,
+         status,
+         sla_policy_id AS slaPolicyId,
+         DATE_FORMAT(
+           sla_started_at, '%Y-%m-%d %H:%i:%s.%f'
+         ) AS slaStartedAt,
+         sla_target_minutes AS slaTargetMinutes,
+         DATE_FORMAT(
+           sla_due_at, '%Y-%m-%d %H:%i:%s.%f'
+         ) AS slaDueAt
+       FROM tickets
+       WHERE id = ?
+       FOR UPDATE`,
+      [ticketId]
+    );
+
+    const ticket = tickets[0];
+
+    const allowed = ticket && (
+      claimOnly
+        ? ticket.assignedTo === null && ticket.status === 'Abierto'
+        : ['Abierto', 'En Proceso'].includes(ticket.status)
+    );
+
+    if (!allowed) {
+      await connection.rollback();
+      return false;
+    }
+
+    const [users] = await connection.execute(
+      `SELECT u.id
+       FROM users AS u
+       INNER JOIN roles AS r ON r.id = u.role_id
+       WHERE u.id = ?
+         AND u.is_active = TRUE
+         AND r.name IN ('analista', 'administrador')
+       FOR SHARE`,
+      [assignedTo]
+    );
+
+    if (users.length === 0) {
+      await connection.rollback();
+      return false;
+    }
+
+    const hasSla = ticket.slaPolicyId !== null;
+
+    const policyId = hasSla
+      ? ticket.slaPolicyId
+      : configuration[0]?.activePolicyId;
+
+    if (!policyId) {
+      const error = new Error('No hay una configuración SLA activa.');
+      error.status = 409;
+      error.publicMessage =
+        'El administrador debe activar una configuración SLA antes de asignar.';
+      throw error;
+    }
+
+    const needsCalculation =
+      !hasSla || ticket.technicalPriority !== technicalPriority;
+
+    const policy = needsCalculation
+      ? await policyModel.findById(policyId, connection)
+      : null;
+
+    const sla = prepareSla({
+      ticket,
+      policy,
+      technicalPriority,
+    });
+
+    const previousValues = {
+      assignedTo: ticket.assignedTo,
+      technicalPriority: ticket.technicalPriority,
+      slaPolicyId: ticket.slaPolicyId,
+      slaStartedAt: ticket.slaStartedAt,
+      slaTargetMinutes: ticket.slaTargetMinutes,
+      slaDueAt: ticket.slaDueAt,
+    };
+
+    const newValues = {
       assignedTo,
       technicalPriority,
-      ticketId,
-    ]
-  );
+      slaPolicyId: sla.policyId,
+      slaStartedAt: sla.startedAt,
+      slaTargetMinutes: sla.targetMinutes,
+      slaDueAt: sla.dueAt,
+    };
 
-  return result.affectedRows === 1;
+    await connection.execute(
+      `UPDATE tickets
+       SET assigned_to = ?,
+           technical_priority = ?,
+           sla_policy_id = ?,
+           sla_started_at = ?,
+           sla_target_minutes = ?,
+           sla_due_at = ?
+       WHERE id = ?`,
+      [
+        assignedTo,
+        technicalPriority,
+        sla.policyId,
+        sla.startedAt,
+        sla.targetMinutes,
+        sla.dueAt,
+        ticketId,
+      ]
+    );
+
+    await connection.execute(
+      `INSERT INTO ticket_assignment_changes (
+         ticket_id,
+         changed_by,
+         previous_values,
+         new_values
+       )
+       VALUES (?, ?, ?, ?)`,
+      [
+        ticketId,
+        changedBy,
+        JSON.stringify(previousValues),
+        JSON.stringify(newValues),
+      ]
+    );
+
+    await connection.commit();
+
+    return true;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }
 
 module.exports = {
-    create,
-    claim,
-    assign,
+  create,
+  claim,
+  assign,
 };

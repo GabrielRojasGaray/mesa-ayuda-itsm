@@ -6,63 +6,121 @@ const assert = require('node:assert/strict');
 const db = require('../server/config/database');
 const ticketModel = require('../server/models/api_ticket');
 
-test('confirma la asignación y envía los parámetros al modelo', async (t) => {
+function createConnection(failAudit = false) {
+  return {
+    calls: [],
+    commits: 0,
+    rollbacks: 0,
+    releases: 0,
+
+    async beginTransaction() { },
+
+    async execute(sql, parameters) {
+      this.calls.push({ sql, parameters });
+
+      if (sql.includes('FROM sla_configuration')) {
+        return [[{ activePolicyId: 9 }]];
+      }
+
+      if (sql.includes('FROM tickets')) {
+        return [[{
+          id: 2,
+          assignedTo: 4,
+          technicalPriority: 'Alta',
+          status: 'Abierto',
+          slaPolicyId: 3,
+          slaStartedAt: '2026-11-26 12:00:00.000',
+          slaTargetMinutes: 240,
+          slaDueAt: '2026-11-26 16:00:00.000',
+        }]];
+      }
+
+      if (sql.includes('FROM users')) {
+        return [[{ id: 5 }]];
+      }
+
+      if (
+        failAudit &&
+        sql.includes('INSERT INTO ticket_assignment_changes')
+      ) {
+        throw new Error('Fallo simulado de auditoría');
+      }
+
+      return [{ affectedRows: 1 }];
+    },
+
+    async commit() {
+      this.commits += 1;
+    },
+
+    async rollback() {
+      this.rollbacks += 1;
+    },
+
+    release() {
+      this.releases += 1;
+    },
+  };
+}
+
+test('reasigna conservando el SLA original con igual prioridad', async (t) => {
   t.after(() => mock.restoreAll());
 
-  const executeMock = mock.method(
-    db,
-    'execute',
-    async () => [{ affectedRows: 1 }]
-  );
+  const connection = createConnection();
+
+  mock.method(db, 'getConnection', async () => connection);
 
   const result = await ticketModel.assign({
     ticketId: 2,
     assignedTo: 5,
+    changedBy: 6,
     technicalPriority: 'Alta',
   });
 
   assert.equal(result, true);
-  assert.equal(executeMock.mock.callCount(), 1);
+  assert.equal(connection.commits, 1);
+  assert.equal(connection.rollbacks, 0);
+  assert.equal(connection.releases, 1);
 
-  assert.deepEqual(
-    executeMock.mock.calls[0].arguments[1],
-    [5, 'Alta', 2]
-  );
-});
-
-test('devuelve false cuando no se puede asignar el ticket', async (t) => {
-  t.after(() => mock.restoreAll());
-
-  mock.method(
-    db,
-    'execute',
-    async () => [{ affectedRows: 0 }]
+  const update = connection.calls.find(call =>
+    call.sql.includes('UPDATE tickets')
   );
 
-  const result = await ticketModel.assign({
-    ticketId: 2,
-    assignedTo: 5,
-    technicalPriority: 'Media',
-  });
+  assert.deepEqual(update.parameters, [
+    5,
+    'Alta',
+    3,
+    '2026-11-26 12:00:00.000',
+    240,
+    '2026-11-26 16:00:00.000',
+    2,
+  ]);
 
-  assert.equal(result, false);
+  const audit = connection.calls.find(call =>
+    call.sql.includes('INSERT INTO ticket_assignment_changes')
+  );
+
+  assert.deepEqual(audit.parameters.slice(0, 2), [2, 6]);
 });
 
-test('propaga errores de la asignación', async (t) => {
+test('solicita rollback si falla la auditoría de asignación', async (t) => {
   t.after(() => mock.restoreAll());
 
-  const expectedError = new Error('Fallo simulado de asignación');
+  const connection = createConnection(true);
 
-  mock.method(db, 'execute', async () => {
-    throw expectedError;
-  });
+  mock.method(db, 'getConnection', async () => connection);
 
   await assert.rejects(
     () => ticketModel.assign({
       ticketId: 2,
       assignedTo: 5,
-      technicalPriority: 'Baja',
+      changedBy: 6,
+      technicalPriority: 'Alta',
     }),
-    error => error === expectedError
+    /Fallo simulado de auditoría/
   );
+
+  assert.equal(connection.commits, 0);
+  assert.equal(connection.rollbacks, 1);
+  assert.equal(connection.releases, 1);
 });

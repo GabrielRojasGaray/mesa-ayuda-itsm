@@ -43,7 +43,21 @@ async function findAll({ filter, userId }) {
        t.assigned_to AS assignedTo,
        responsible.name AS assignedName,
        t.status,
-       t.created_at AS createdAt
+       t.created_at AS createdAt,
+       t.sla_policy_id AS slaPolicyId,
+       t.sla_target_minutes AS slaTargetMinutes,
+       DATE_FORMAT(
+         t.sla_started_at, '%Y-%m-%dT%H:%i:%s.%fZ'
+       ) AS slaStartedAt,
+       DATE_FORMAT(
+         t.sla_due_at, '%Y-%m-%dT%H:%i:%s.%fZ'
+       ) AS slaDueAt,
+       CASE
+         WHEN t.sla_due_at IS NULL THEN 'Sin SLA'
+         WHEN t.status IN ('Resuelto', 'Cerrado') THEN 'Finalizado'
+         WHEN t.sla_due_at < UTC_TIMESTAMP(3) THEN 'Vencido'
+         ELSE 'En plazo'
+       END AS slaState
      FROM tickets AS t
      INNER JOIN companies AS c ON c.id = t.company_id
      INNER JOIN areas AS a ON a.id = t.area_id

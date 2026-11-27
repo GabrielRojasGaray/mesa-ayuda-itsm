@@ -42,6 +42,7 @@ async function assign(req, res, next) {
         const assigned = await ticketModel.assign({
             ticketId,
             assignedTo,
+            changedBy: req.user.id,
             technicalPriority,
         });
 
