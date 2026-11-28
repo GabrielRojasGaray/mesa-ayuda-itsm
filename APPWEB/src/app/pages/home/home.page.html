@@ -1,38 +1,96 @@
-<ion-header>
-  <ion-toolbar color="primary">
-    <ion-title>Mesa de Ayuda TI</ion-title>
+<ion-header class="ion-no-border">
+  <ion-toolbar class="home-toolbar">
+    <div class="toolbar-content">
+      <div class="brand">
+        <img src="assets/img/logo2.png" alt="Transportes Santa María" class="brand-logo">
 
-    <ion-buttons slot="end">
-      <ion-button (click)="signOut()">
-        Cerrar sesión
+        <div class="brand-divider" aria-hidden="true"></div>
+
+        <div class="brand-text">
+          <strong>Mesa de Ayuda TI</strong>
+          <span>TSM · PetroAmerica</span>
+        </div>
+      </div>
+
+      <ion-button fill="clear" class="logout-button" aria-label="Cerrar sesión" (click)="signOut()">
+        <ion-icon slot="start" name="log-out-outline" aria-hidden="true"></ion-icon>
+        <span class="logout-label">Cerrar sesión</span>
       </ion-button>
-    </ion-buttons>
+    </div>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
-  <ng-container *ngIf="user as currentUser">
-    <ion-button *ngIf="
-    currentUser.role === 'analista' ||
-    currentUser.role === 'administrador'
-  " routerLink="/ticket-list">
-      Bandeja de tickets
-    </ion-button>
-    <ion-button *ngIf="currentUser.role === 'usuario'" routerLink="/ticket-create">
-      Nuevo ticket
-    </ion-button>
-    <ion-button *ngIf="currentUser.role === 'administrador'" routerLink="/sla-settings">
-      Configuración SLA
-    </ion-button>
-    <h1>Bienvenido, {{ currentUser.name }}</h1>
+<ion-content>
+  <main class="home-container" *ngIf="user as currentUser">
+    <section class="welcome-panel" aria-labelledby="welcome-title">
+      <div class="welcome-copy">
+        <p class="eyebrow">PORTAL DE SERVICIOS TI</p>
 
-    <p>{{ currentUser.email }}</p>
+        <h1 id="welcome-title">
+          Bienvenido, {{ currentUser.name }}
+        </h1>
 
-    <p>
-      Rol: {{ roleLabels[currentUser.role] }}
-    </p>
-  </ng-container>
+        <p class="welcome-description">
+          {{ introductions[currentUser.role] }}
+        </p>
 
-  <p>Transportes Santa María y PetroAmerica</p>
-  <p>Prototipo académico del Taller de Integración.</p>
+        <span class="role-badge">
+          {{ roleLabels[currentUser.role] }}
+        </span>
+      </div>
+
+      <div class="welcome-mark" aria-hidden="true">
+        <span>TI</span>
+        <span>Soporte que conecta</span>
+      </div>
+    </section>
+
+    <section class="workspace" aria-labelledby="workspace-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-eyebrow">TU ESPACIO DE TRABAJO</p>
+          <h2 id="workspace-title">¿Qué necesitas hacer?</h2>
+        </div>
+
+        <p>Selecciona una opción para continuar.</p>
+      </div>
+
+      <div class="action-grid">
+        <a *ngFor="let action of actions" class="action-card" [routerLink]="action.route">
+          <span class="action-icon">
+            <ion-icon [name]="action.icon" aria-hidden="true"></ion-icon>
+          </span>
+
+          <h3>{{ action.title }}</h3>
+          <p>{{ action.description }}</p>
+
+          <span class="action-link">
+            {{ action.label }}
+
+            <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <section class="account-panel" aria-label="Información de la cuenta">
+      <div class="account-avatar" aria-hidden="true">
+        {{ initials }}
+      </div>
+
+      <div class="account-details">
+        <strong>{{ currentUser.name }}</strong>
+        <span>{{ currentUser.email }}</span>
+      </div>
+
+      <span class="account-role">
+        {{ roleLabels[currentUser.role] }}
+      </span>
+    </section>
+
+    <footer class="home-footer">
+      <span>Transportes Santa María y PetroAmerica</span>
+      <span>Prototipo académico · Taller de Integración</span>
+    </footer>
+  </main>
 </ion-content>

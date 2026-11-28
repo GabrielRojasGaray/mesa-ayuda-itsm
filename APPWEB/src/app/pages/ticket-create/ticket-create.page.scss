@@ -1,44 +1,103 @@
-ion-content {
-  --background: var(--ion-color-light);
-}
+@use '../../../theme/page-layout' as layout;
+
+@include layout.page-theme;
 
 .ticket-container {
   box-sizing: border-box;
-  max-width: 760px;
-  margin: 24px auto;
-  padding: 28px;
+  max-width: 850px;
+  margin: 32px auto;
+  padding: 36px;
+  border: 1px solid #dfe6ee;
+  border-radius: 18px;
   background: #ffffff;
-  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(23, 43, 65, 0.03);
 }
 
 h1 {
-  margin-top: 0;
+  margin: 0 0 12px;
   color: var(--ion-color-primary);
 }
 
-ion-item {
-  --padding-start: 0;
-  margin-bottom: 18px;
+.ticket-container > p:first-of-type {
+  margin: 0 0 28px;
+  color: #64748b;
+  font-size: 15px;
 }
 
-ion-button[type='submit'] {
+form {
   margin-top: 24px;
-  min-height: 48px;
-  text-transform: none;
 }
 
-.help-text {
-  color: #626b78;
+form > p:first-child {
+  margin: 0 0 24px;
+  padding: 16px 18px;
+  border: 1px solid #d7e6f1;
+  border-radius: 12px;
+  background: #eaf3f9;
+  color: #365b76;
   font-size: 14px;
 }
 
-.error-message {
-  color: #a11919;
+form > p:first-child strong {
+  color: var(--ion-color-primary-shade);
+}
+
+.help-text {
+  margin: -2px 0 22px;
+}
+
+ion-textarea {
+  --padding-top: 14px;
+  --padding-bottom: 14px;
+}
+
+ion-button[type='submit'] {
+  min-height: 50px;
+  margin: 26px 0 0;
+}
+
+.ticket-container > section[role='status'] {
+  margin-top: 28px;
+  padding: 28px;
+  border: 1px solid #bdddc9;
+  border-radius: 14px;
+  background: #f2f9f5;
+}
+
+.ticket-container > section[role='status'] h2 {
+  margin-top: 0;
+  color: #216038;
+}
+
+.ticket-container > section[role='status'] strong {
+  display: inline-block;
+  padding: 8px 14px;
+  border: 1px solid #cee2d5;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #216038;
+  font-size: 24px;
+  letter-spacing: 1px;
+}
+
+.ticket-container > section[role='status'] ion-button {
+  margin: 12px 0 0;
+}
+
+@media (max-width: 900px) {
+  .ticket-container {
+    margin: 24px;
+  }
 }
 
 @media (max-width: 600px) {
   .ticket-container {
-    margin: 16px;
-    padding: 20px;
+    margin: 20px 16px;
+    padding: 26px 20px;
+    border-radius: 16px;
+  }
+
+  .ticket-container > section[role='status'] {
+    padding: 22px;
   }
 }

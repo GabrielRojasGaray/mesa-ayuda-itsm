@@ -1,0 +1,140 @@
+@mixin page-theme {
+  ion-content {
+    --background: #f3f5f8;
+    --color: #25364a;
+  }
+
+  ion-toolbar {
+    --background: #ffffff;
+    --color: #25364a;
+    --ion-color-base: #ffffff;
+    --ion-color-contrast: #25364a;
+    --min-height: 72px;
+
+    border-bottom: 1px solid #e1e7ee;
+  }
+
+  ion-title {
+    font-size: 18px;
+    font-weight: 650;
+  }
+
+  ion-back-button {
+    --color: var(--ion-color-primary);
+  }
+
+  ion-button {
+    --border-radius: 10px;
+    min-height: 44px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  ion-button[fill='outline'] {
+    --border-width: 1px;
+  }
+
+  ion-item {
+    --background: #f8fafc;
+    --color: #25364a;
+    --border-color: transparent;
+    --padding-start: 16px;
+    --inner-padding-end: 16px;
+    --min-height: 64px;
+
+    margin-bottom: 16px;
+    border: 1px solid #dfe6ee;
+    border-radius: 10px;
+  }
+
+  ion-item:focus-within {
+    border-color: var(--ion-color-primary);
+    box-shadow: 0 0 0 3px rgba(27, 107, 158, 0.1);
+  }
+
+  ion-input,
+  ion-select,
+  ion-textarea {
+    --color: #25364a;
+    --placeholder-color: #64748b;
+    --placeholder-opacity: 1;
+
+    font-size: 15px;
+  }
+
+  ion-toggle,
+  ion-checkbox {
+    width: 100%;
+    padding-top: 12px;
+    padding-bottom: 12px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  ion-checkbox::part(label),
+  ion-toggle::part(label) {
+    white-space: normal;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: #25364a;
+    overflow-wrap: anywhere;
+  }
+
+  h1 {
+    font-size: clamp(26px, 3vw, 34px);
+    font-weight: 650;
+    line-height: 1.25;
+  }
+
+  h2 {
+    font-size: 22px;
+    font-weight: 650;
+  }
+
+  h3 {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  p {
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+
+  .help-text {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .error-message {
+    padding: 14px 16px;
+    border: 1px solid #f1c6c6;
+    border-radius: 10px;
+    background: #fff3f3;
+    color: #9c2525;
+  }
+
+  .success-message {
+    padding: 14px 16px;
+    border: 1px solid #bdddc9;
+    border-radius: 10px;
+    background: #eff8f2;
+    color: #216038;
+  }
+
+  @media (max-width: 600px) {
+    ion-toolbar {
+      --min-height: 64px;
+    }
+
+    ion-title {
+      font-size: 16px;
+    }
+  }
+}

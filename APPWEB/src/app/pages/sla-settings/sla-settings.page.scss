@@ -1,113 +1,165 @@
-ion-content {
-    --background: var(--ion-color-light);
-}
+@use '../../../theme/page-layout' as layout;
+
+@include layout.page-theme;
 
 .settings-container {
-    box-sizing: border-box;
-    max-width: 850px;
-    margin: 24px auto;
-    padding: 28px;
-    background: #ffffff;
-    border-radius: 12px;
+  box-sizing: border-box;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 32px;
 }
 
-h1,
-h2,
-h3 {
-    color: var(--ion-color-primary);
+.settings-container > h1 {
+  margin: 0 0 20px;
+  color: var(--ion-color-primary);
 }
 
-ion-item {
-    --padding-start: 0;
-    margin-bottom: 16px;
+.settings-container > ion-button {
+  margin: 0 0 12px;
+}
+
+.settings-container > ion-item {
+  --background: #ffffff;
+
+  margin-top: 22px;
 }
 
 .settings-section {
-    margin-top: 32px;
-    padding-top: 24px;
-    border-top: 1px solid #dbe3eb;
+  margin-top: 26px;
+  padding: 28px;
+  border: 1px solid #dfe6ee;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 4px 16px rgba(23, 43, 65, 0.03);
 }
 
-.weekday-card,
-.exception-card {
-    margin-bottom: 16px;
-    padding: 12px;
-    border: 1px solid #dbe3eb;
-    border-radius: 10px;
+.settings-section > h2 {
+  margin: 0 0 14px;
+  color: var(--ion-color-primary);
 }
 
-.exception-card h4 {
-    margin: 0 0 8px;
-    color: var(--ion-color-primary);
+.settings-section > p {
+  margin-bottom: 22px;
+  color: #5f6e80;
+  font-size: 14px;
 }
 
-.exception-card p {
-    overflow-wrap: anywhere;
+.settings-section > ion-button,
+.settings-section > form > .actions {
+  margin-top: 22px;
+}
+
+.weekday-card {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid #e0e7ef;
+  border-radius: 12px;
+  background: #fbfcfe;
+}
+
+.weekday-card > ion-item {
+  --background: transparent;
+  --min-height: 48px;
+
+  margin-bottom: 0;
+  border: 0;
+}
+
+.weekday-card > ion-item:focus-within {
+  box-shadow: none;
 }
 
 .hours-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.hours-grid ion-item {
+  --background: #ffffff;
+}
+
+.exception-card {
+  margin-top: 16px;
+  padding: 22px;
+  border: 1px solid #dfe6ee;
+  border-left: 4px solid var(--ion-color-primary);
+  border-radius: 12px;
+  background: #fbfcfe;
+}
+
+.exception-card h4 {
+  margin: 0 0 10px;
+  color: var(--ion-color-primary);
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.exception-card p {
+  margin: 8px 0;
+  color: #5f6e80;
+  font-size: 14px;
 }
 
 .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
 }
 
-.help-text {
-    color: #626b78;
-    font-size: 14px;
-    line-height: 1.5;
+.actions ion-button {
+  margin: 0;
 }
 
-.error-message {
-    color: #a11919;
+ion-item[button] {
+  --background: #eaf3f9;
+
+  cursor: pointer;
 }
 
-.success-message {
-    color: #216038;
+ion-item[button] ion-label h3 {
+  color: var(--ion-color-primary-shade);
+  font-size: 15px;
+}
+
+ion-item[button] ion-label p {
+  color: #526477;
+  font-size: 12px;
+}
+
+ion-item[button] ion-text {
+  color: var(--ion-color-primary-shade);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 @media (max-width: 600px) {
-    .settings-container {
-        margin: 16px;
-        padding: 20px;
-    }
+  .settings-container {
+    padding: 20px 16px;
+  }
+
+  .settings-section {
+    padding: 22px 18px;
+  }
+
+  .weekday-card {
+    padding: 8px;
+  }
+
+  .exception-card {
+    padding: 18px;
+  }
 }
 
 @media (max-width: 480px) {
-    .hours-grid {
-        grid-template-columns: 1fr;
-    }
-}
+  .hours-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
 
-.exception-calendar {
-    margin: 20px 0;
-}
-
-.exception-calendar ion-datetime {
-    width: 100%;
-    max-width: 360px;
-    margin: 0 auto;
-    border: 1px solid #dbe3eb;
-    border-radius: 12px;
-}
-
-.exception-calendar>p {
-    text-align: center;
-}
-
-ion-modal.sla-date-modal {
-    --width: fit-content;
-    --min-width: 0;
-    --height: auto;
-    --border-radius: 12px;
-}
-
-ion-modal.sla-date-modal ion-datetime {
-    max-width: calc(100vw - 32px);
+  ion-item[button] ion-text {
+    font-size: 12px;
+  }
 }
