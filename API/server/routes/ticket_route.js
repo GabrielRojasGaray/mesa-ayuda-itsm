@@ -8,17 +8,21 @@ const listCtrl = require('../controllers/ticket_list_controller');
 const detailCtrl = require('../controllers/ticket_detail_controller');
 const assigneesCtrl = require('../controllers/ticket_assignees_controller');
 const statusCtrl = require('../controllers/ticket_status_controller');
+const requestCtrl = require('../controllers/ticket_request_controller');
 
 const md_auth = require('../authenticated/authenticated');
 const { allowRoles } = require('../authenticated/authorized');
 
 module.exports = (app) => {
   app.get('/api/ticket/options/', md_auth.auth, allowRoles('usuario'), optionsCtrl.getOptions);
-  app.get('/api/ticket/', md_auth.auth, allowRoles('analista', 'administrador'), listCtrl.list);
   app.post('/api/ticket/', md_auth.auth, allowRoles('usuario'), ticketCtrl.create);
+  app.get('/api/ticket/requests/', md_auth.auth, allowRoles('usuario'), requestCtrl.list);
+  app.get('/api/ticket/requests/:id/', md_auth.auth, allowRoles('usuario'), requestCtrl.getDetail);
+  app.get('/api/ticket/', md_auth.auth, allowRoles('analista', 'administrador'), listCtrl.list);
+  app.get('/api/ticket/assignees/', md_auth.auth, allowRoles('administrador'), assigneesCtrl.list);
   app.patch('/api/ticket/:id/claim/', md_auth.auth, allowRoles('analista', 'administrador'), claimCtrl.claim);
   app.patch('/api/ticket/:id/assignment/', md_auth.auth, allowRoles('administrador'), assignmentCtrl.assign);
   app.patch('/api/ticket/:id/status/', md_auth.auth, allowRoles('analista', 'administrador'), statusCtrl.changeStatus);
-  app.get('/api/ticket/assignees/', md_auth.auth, allowRoles('administrador'), assigneesCtrl.list);
   app.get('/api/ticket/:id/', md_auth.auth, allowRoles('analista', 'administrador'), detailCtrl.getDetail);
+
 };
