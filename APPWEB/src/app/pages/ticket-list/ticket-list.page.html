@@ -12,7 +12,7 @@
   <main class="list-container">
     <div class="heading">
       <div>
-        <h1>Mesa de ayuda</h1>
+        <h1>Bandeja de tickets</h1>
         <p>Consulta las solicitudes pendientes y asignadas.</p>
       </div>
 
@@ -21,6 +21,7 @@
       </ion-button>
     </div>
 
+    <div class="list-controls">
     <ion-item class="filter">
       <ion-select label="Bandeja" labelPlacement="stacked" interface="popover" [value]="filter" [disabled]="isLoading"
         (ionChange)="changeFilter($event.detail.value)">
@@ -38,6 +39,24 @@
       </ion-select>
     </ion-item>
 
+      <div class="view-control">
+        <span class="view-label">Vista</span>
+        <ion-segment aria-label="Vista de tickets" [value]="viewMode"
+          (ionChange)="changeView($event.detail.value)">
+          <ion-segment-button value="list">
+            <ion-label>Listado</ion-label>
+          </ion-segment-button>
+          <ion-segment-button value="cards">
+            <ion-label>Tarjetas</ion-label>
+          </ion-segment-button>
+        </ion-segment>
+      </div>
+    </div>
+
+    <p *ngIf="!isLoading && !errorMessage && tickets.length > 0" class="results-count" role="status">
+      {{ tickets.length }} {{ tickets.length === 1 ? 'ticket en esta bandeja' : 'tickets en esta bandeja' }}
+    </p>
+
     <p *ngIf="isLoading" role="status">
       Cargando tickets…
     </p>
@@ -50,7 +69,7 @@
       No hay tickets en esta bandeja.
     </p>
 
-    <div *ngIf="!isLoading && !errorMessage && tickets.length > 0" class="ticket-grid">
+    <div *ngIf="!isLoading && !errorMessage && tickets.length > 0 && viewMode === 'cards'" class="ticket-grid">
       <article *ngFor="let ticket of tickets; trackBy: trackTicket" class="ticket-card">
         <div class="ticket-heading">
           <h2>{{ ticket.code }}</h2>
@@ -108,6 +127,60 @@
           Ver detalle
         </ion-button>
       </article>
+    </div>
+    <div *ngIf="!isLoading && !errorMessage && tickets.length > 0 && viewMode === 'list'"
+      class="ticket-table-wrapper">
+      <table class="ticket-table">
+        <caption class="visually-hidden">Tickets de la bandeja seleccionada. Abre un código para consultar el detalle y sus acciones.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Ticket / Empresa</th>
+            <th scope="col">Área / Categoría</th>
+            <th scope="col">Urgencia / Prioridad técnica</th>
+            <th scope="col">Responsable / Estado</th>
+            <th scope="col">SLA · Santiago</th>
+            <th scope="col">Creado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let ticket of tickets; trackBy: trackTicket">
+            <td data-label="Ticket / Empresa">
+              <button type="button" class="ticket-link" [disabled]="isDetailOpen"
+                [attr.aria-label]="'Ver detalle de ' + ticket.code" (click)="openDetail(ticket.id)">
+                {{ ticket.code }}
+              </button>
+              <span class="cell-secondary">{{ ticket.company }}</span>
+            </td>
+            <td data-label="Área / Categoría">
+              <span class="cell-primary">{{ ticket.area }}</span>
+              <span class="cell-secondary">{{ ticket.category }}</span>
+            </td>
+            <td data-label="Urgencia / Prioridad técnica">
+              <span class="cell-primary" [class.high-urgency]="ticket.urgency === 'Alta'">
+                Urgencia: {{ ticket.urgency }}
+              </span>
+              <span class="cell-secondary"
+                [class.high-urgency]="ticket.technicalPriority === 'Crítica'">
+                Prioridad: {{ ticket.technicalPriority || 'Sin evaluar' }}
+              </span>
+            </td>
+            <td data-label="Responsable / Estado">
+              <span class="cell-primary">{{ ticket.assignedName || 'Sin asignar' }}</span>
+              <span class="status">{{ ticket.status }}</span>
+            </td>
+            <td data-label="SLA · Santiago">
+              <span class="cell-primary">{{ ticket.slaDueAt | slaDate }}</span>
+              <span class="cell-secondary" [class.high-urgency]="ticket.slaState === 'Vencido'">
+                {{ ticket.slaState }}
+              </span>
+            </td>
+            <td data-label="Creado">
+              <span class="cell-primary">{{ ticket.createdAt | date:'dd/MM/yyyy' }}</span>
+              <span class="cell-secondary">{{ ticket.createdAt | date:'HH:mm' }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </main>
 </ion-content>

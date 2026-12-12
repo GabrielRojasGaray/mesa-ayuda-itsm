@@ -22,6 +22,10 @@ import {
 export class TicketListPage {
   tickets: TicketListItem[] = [];
   filter: TicketFilter = 'unassigned';
+  viewMode: 'cards' | 'list' =
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 600px)').matches
+      ? 'cards'
+      : 'list';
   isDetailOpen = false;
 
   isLoading = false;
@@ -55,6 +59,12 @@ export class TicketListPage {
     }
 
     this.loadTickets();
+  }
+
+  changeView(value: unknown): void {
+    if (value === 'cards' || value === 'list') {
+      this.viewMode = value;
+    }
   }
 
   changeFilter(value: unknown): void {

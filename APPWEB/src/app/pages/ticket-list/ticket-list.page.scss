@@ -171,3 +171,224 @@ dd {
     grid-template-columns: 1fr;
   }
 }
+
+/* Selector de vista y bandeja */
+.list-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.list-controls .filter {
+  flex: 1 1 280px;
+  width: 100%;
+  margin: 0;
+}
+
+.view-control {
+  width: 260px;
+  max-width: 100%;
+}
+
+.view-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.view-control ion-segment {
+  padding: 4px;
+  border: 1px solid #dfe6ee;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.view-control ion-segment-button {
+  min-height: 40px;
+  --border-radius: 8px;
+  --color: #64748b;
+  --color-checked: var(--ion-color-primary);
+  --indicator-color: #eaf3f9;
+  --indicator-box-shadow: none;
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.results-count {
+  margin: 0 0 14px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* Listado compacto: el código abre el modal existente. */
+.ticket-table-wrapper {
+  overflow-x: auto;
+  border: 1px solid #dfe6ee;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 4px 16px rgba(23, 43, 65, 0.03);
+}
+
+.ticket-table {
+  width: 100%;
+  min-width: 920px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.ticket-table th {
+  padding: 16px;
+  border-bottom: 1px solid #dfe6ee;
+  background: #edf4f9;
+  color: #36516b;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.ticket-table td {
+  padding: 16px;
+  border-bottom: 1px solid #e8edf3;
+  vertical-align: top;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ticket-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ticket-table tbody tr:hover,
+.ticket-table tbody tr:focus-within {
+  background: #f6fafe;
+}
+
+.ticket-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -8px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ion-color-primary);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ticket-link:hover {
+  text-decoration: underline;
+}
+
+.ticket-link:focus-visible {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
+.ticket-link:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.cell-primary,
+.cell-secondary {
+  display: block;
+}
+
+.cell-primary {
+  color: #25364a;
+  font-weight: 500;
+}
+
+.cell-secondary {
+  margin-top: 5px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.ticket-table .status {
+  display: inline-block;
+  margin-top: 7px;
+}
+
+.ticket-table .high-urgency {
+  color: #a11919;
+  font-weight: 700;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .list-controls {
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .list-controls .filter {
+    flex-basis: 100%;
+  }
+
+  .view-control {
+    width: 100%;
+  }
+
+  /* Si el usuario elige listado en móvil, cada fila se adapta al ancho. */
+  .ticket-table {
+    min-width: 0;
+  }
+
+  .ticket-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ticket-table,
+  .ticket-table tbody,
+  .ticket-table tr,
+  .ticket-table td {
+    display: block;
+  }
+
+  .ticket-table tbody tr {
+    padding: 12px 16px;
+    border-bottom: 1px solid #dfe6ee;
+  }
+
+  .ticket-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .ticket-table td {
+    padding: 8px 0;
+    border: 0;
+  }
+
+  .ticket-table td::before {
+    display: block;
+    margin-bottom: 5px;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+    content: attr(data-label);
+  }
+}
