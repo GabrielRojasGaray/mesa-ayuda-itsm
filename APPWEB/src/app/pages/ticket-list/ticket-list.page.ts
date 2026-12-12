@@ -2,15 +2,22 @@ import { Component } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
+
 import { ModalController } from '@ionic/angular';
-import { TicketDetailComponent } from './ticket-detail/ticket-detail.component';
 
+import {
+  TicketDetailComponent,
+} from './ticket-detail/ticket-detail.component';
 
-import { AuthService } from '../../services/auth/auth.service';
+import {
+  AuthService,
+} from '../../services/auth/auth.service';
+
 import {
   TicketFilter,
   TicketListItem,
   TicketService,
+  TicketStatus,
 } from '../../services/ticket/ticket.service';
 
 @Component({
@@ -20,17 +27,33 @@ import {
   styleUrls: ['./ticket-list.page.scss'],
 })
 export class TicketListPage {
+
   tickets: TicketListItem[] = [];
+
   filter: TicketFilter = 'unassigned';
+
+  requestStatus: TicketStatus | 'all' = 'all';
+
+  readonly statuses: TicketStatus[] = [
+    'Abierto',
+    'En Proceso',
+    'Resuelto',
+    'Cerrado',
+  ];
+
   viewMode: 'cards' | 'list' =
-    typeof window !== 'undefined' && window.matchMedia('(max-width: 600px)').matches
+    typeof window !== 'undefined' &&
+      window.matchMedia('(max-width: 600px)').matches
       ? 'cards'
       : 'list';
-  isDetailOpen = false;
 
+  isDetailOpen = false;
   isLoading = false;
-  errorMessage = '';
+
   isAdministrator = false;
+  isRequester = false;
+
+  errorMessage = '';
 
   constructor(
     private ticketService: TicketService,
@@ -39,20 +62,34 @@ export class TicketListPage {
     private modalController: ModalController
   ) { }
 
+  /* ==========================================
+     INICIALIZACIÓN
+  ========================================== */
+
   ionViewWillEnter(): void {
+
     const user = this.authService.getUser();
 
     if (
       !user ||
-      !['analista', 'administrador'].includes(user.role)
+      !['usuario', 'analista', 'administrador']
+        .includes(user.role)
     ) {
-      void this.router.navigateByUrl('/home', {
+
+      this.tickets = [];
+
+      void this.router.navigateByUrl('/login', {
         replaceUrl: true,
       });
+
       return;
     }
 
-    this.isAdministrator = user.role === 'administrador';
+    this.isAdministrator =
+      user.role === 'administrador';
+
+    this.isRequester =
+      user.role === 'usuario';
 
     if (!this.isAdministrator && this.filter === 'all') {
       this.filter = 'unassigned';
@@ -61,14 +98,24 @@ export class TicketListPage {
     this.loadTickets();
   }
 
+  /* ==========================================
+     CAMBIAR VISTA
+  ========================================== */
+
   changeView(value: unknown): void {
+
     if (value === 'cards' || value === 'list') {
       this.viewMode = value;
     }
   }
 
+  /* ==========================================
+     FILTROS DEL EQUIPO TI
+  ========================================== */
+
   changeFilter(value: unknown): void {
-    if (this.isLoading) {
+
+    if (this.isLoading || this.isRequester) {
       return;
     }
 
@@ -85,96 +132,179 @@ export class TicketListPage {
     }
 
     this.filter = value;
+
     this.loadTickets();
   }
 
+  /* ==========================================
+     FILTROS DEL SOLICITANTE
+  ========================================== */
+
+  changeRequestStatus(value: unknown): void {
+
+    if (this.isLoading || !this.isRequester) {
+      return;
+    }
+
+    if (value === 'all') {
+
+      this.requestStatus = 'all';
+
+    } else {
+
+      const status = this.statuses.find(
+        item => item === value
+      );
+
+      if (!status) {
+        return;
+      }
+
+      this.requestStatus = status;
+    }
+
+    this.loadTickets();
+  }
+
+  /* ==========================================
+     CONSULTAR TICKETS
+  ========================================== */
+
   loadTickets(): void {
+
     if (this.isLoading) {
       return;
     }
 
     this.isLoading = true;
+
     this.errorMessage = '';
     this.tickets = [];
 
-    this.ticketService
-      .list(this.filter)
-      .pipe(finalize(() => {
+    const request = this.isRequester
+
+      ? this.ticketService.getMyRequests(
+        this.requestStatus === 'all'
+          ? null
+          : this.requestStatus
+      )
+
+      : this.ticketService.list(this.filter);
+
+    request.pipe(
+
+      finalize(() => {
         this.isLoading = false;
-      }))
-      .subscribe({
-        next: response => {
-          if (!response.successful) {
-            this.errorMessage = 'No se pudo cargar la bandeja.';
+      })
+
+    ).subscribe({
+
+      next: response => {
+
+        if (!response.successful) {
+          this.errorMessage =
+            'No se pudo cargar la bandeja.';
+          return;
+        }
+
+        this.tickets = response.tickets;
+      },
+
+      error: (error: unknown) => {
+
+        if (error instanceof HttpErrorResponse) {
+
+          if (error.status === 401) {
+
+            this.authService.signOut();
+
+            void this.router.navigateByUrl('/login', {
+              replaceUrl: true,
+            });
+
             return;
           }
 
-          this.tickets = response.tickets;
-        },
-        error: (error: unknown) => {
-          if (error instanceof HttpErrorResponse) {
-            if (error.status === 401) {
-              this.authService.signOut();
+          if (error.status === 403) {
 
-              void this.router.navigateByUrl('/login', {
-                replaceUrl: true,
-              });
-              return;
-            }
+            this.errorMessage =
+              'No tienes permiso para consultar esta bandeja.';
 
-            if (error.status === 403) {
-              this.errorMessage =
-                'No tienes permiso para consultar esta bandeja.';
-              return;
-            }
+            return;
           }
+        }
 
-          this.errorMessage =
-            'No se pudo cargar la bandeja. Inténtalo nuevamente.';
-        },
-      });
-  }
-
-async openDetail(ticketId: number): Promise<void> {
-  if (this.isDetailOpen) {
-    return;
-  }
-
-  this.isDetailOpen = true;
-
-  try {
-    const modal = await this.modalController.create({
-      component: TicketDetailComponent,
-      componentProps: { ticketId },
-      cssClass: 'ticket-detail-modal',
-      backdropDismiss: false,
+        this.errorMessage =
+          'No se pudo cargar la bandeja. Inténtalo nuevamente.';
+      },
     });
+  }
 
-    await modal.present();
+  /* ==========================================
+     MODAL DE DETALLE
+  ========================================== */
 
-    const result = await modal.onDidDismiss();
+  async openDetail(ticketId: number): Promise<void> {
 
-    if (result.role === 'unauthorized') {
-      this.authService.signOut();
-
-      await this.router.navigateByUrl('/login', {
-        replaceUrl: true,
-      });
+    if (this.isDetailOpen) {
       return;
     }
 
-    this.loadTickets();
-  } catch {
-    this.errorMessage = 'No se pudo abrir el detalle del ticket.';
-  } finally {
-    this.isDetailOpen = false;
+    this.isDetailOpen = true;
+
+    try {
+
+      const modal = await this.modalController.create({
+
+        component: TicketDetailComponent,
+
+        componentProps: {
+          ticketId,
+        },
+
+        cssClass: 'ticket-detail-modal',
+
+        backdropDismiss: false,
+      });
+
+      await modal.present();
+
+      const result = await modal.onDidDismiss();
+
+      if (result.role === 'unauthorized') {
+
+        this.authService.signOut();
+
+        await this.router.navigateByUrl('/login', {
+          replaceUrl: true,
+        });
+
+        return;
+      }
+
+      this.loadTickets();
+
+    } catch {
+
+      this.errorMessage =
+        'No se pudo abrir el detalle del ticket.';
+
+    } finally {
+
+      this.isDetailOpen = false;
+
+    }
   }
-}
+
+  /* ==========================================
+     IDENTIFICACIÓN DE REGISTROS
+  ========================================== */
 
   trackTicket(
     _index: number,
     ticket: TicketListItem
   ): number {
+
     return ticket.id;
   }
 }

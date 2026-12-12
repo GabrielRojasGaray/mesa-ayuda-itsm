@@ -90,6 +90,15 @@ export class HomePage {
         route: '/ticket-create',
         icon: 'add-circle-outline',
       });
+
+      this.actions.push({
+        title: 'Mis solicitudes',
+        description:
+          'Consulta el estado de tus solicitudes, revisa su historial y las soluciones entregadas por el equipo TI.',
+        label: 'Ver solicitudes',
+        route: '/ticket-list',
+        icon: 'file-tray-full-outline',
+      });
     }
 
     if (

@@ -3,10 +3,11 @@ import {
   HttpClient,
   HttpHeaders,
 } from '@angular/common/http';
-
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
+
+
 
 /* ==========================================
    TIPOS
@@ -191,6 +192,46 @@ export interface ChangeTicketStatusResponse {
 }
 
 /* ==========================================
+   SOLICITUDES DEL USUARIO
+========================================== */
+
+export interface RequestListItem
+  extends Omit<TicketListItem, 'slaPolicyId'> {
+
+  requesterName: string;
+  requesterEmail: string;
+  slaResult: TicketSlaResult;
+}
+
+export interface RequestListResponse {
+  successful: boolean;
+  tickets: RequestListItem[];
+}
+
+export interface RequestHistoryItem {
+  eventType: 'status';
+  eventId: number;
+  changedBy: string;
+  previousStatus: TicketStatus;
+  newStatus: TicketStatus;
+  observation: string | null;
+  createdAt: string;
+}
+
+export interface RequestDetail extends RequestListItem {
+  description: string;
+  solution: string | null;
+  resolvedAt: string | null;
+  closedAt: string | null;
+  history: RequestHistoryItem[];
+}
+
+export interface RequestDetailResponse {
+  successful: boolean;
+  ticket: RequestDetail;
+}
+
+/* ==========================================
    SERVICIO
 ========================================== */
 
@@ -250,11 +291,62 @@ export class TicketService {
     );
   }
 
-  /* Consultar detalle e historial */
+
 
   getDetail(
     ticketId: number
   ): Observable<TicketDetailResponse> {
+
+    const user = this.authService.getUser();
+
+    if (user?.role === 'usuario') {
+
+      return this.http.get<RequestDetailResponse>(
+        `/api/ticket/requests/${ticketId}/`,
+        {
+          headers: this.authorizationHeaders(),
+        }
+      ).pipe(
+
+        map(response => {
+
+          const ticket = response.ticket;
+
+          const history: TicketHistoryItem[] =
+            ticket.history.map(event => ({
+              ...event,
+              previousAssignedName: null,
+              newAssignedName: null,
+              previousPriority: null,
+              newPriority: null,
+            }));
+
+          history.push({
+            eventType: 'creation',
+            eventId: ticket.id,
+            changedBy: ticket.requesterName,
+            previousStatus: null,
+            newStatus: 'Abierto',
+            previousAssignedName: null,
+            newAssignedName: null,
+            previousPriority: null,
+            newPriority: null,
+            observation: null,
+            createdAt: ticket.createdAt,
+          });
+
+          return {
+            successful: response.successful,
+
+            ticket: {
+              ...ticket,
+              slaPolicyId: null,
+              history,
+            },
+          };
+        })
+      );
+    }
 
     return this.http.get<TicketDetailResponse>(
       `/api/ticket/${ticketId}/`,
@@ -344,6 +436,29 @@ export class TicketService {
       token
         ? { Authorization: `Bearer ${token}` }
         : {}
+    );
+  }
+
+
+  getMyRequests(
+    status: TicketStatus | null = null
+  ): Observable<TicketListResponse> {
+
+    return this.http.get<RequestListResponse>(
+      '/api/ticket/requests/',
+      {
+        params: status ? { status } : {},
+        headers: this.authorizationHeaders(),
+      }
+    ).pipe(
+      map(response => ({
+        successful: response.successful,
+
+        tickets: response.tickets.map(ticket => ({
+          ...ticket,
+          slaPolicyId: null,
+        })),
+      }))
     );
   }
 }

@@ -39,18 +39,12 @@ import {
   styleUrls: ['./ticket-detail.component.scss'],
 })
 export class TicketDetailComponent implements OnInit, OnDestroy {
-
   @Input() ticketId!: number;
-
   ticket: TicketDetail | null = null;
-
   assignees: TicketAssignee[] = [];
-
   selectedTab: 'detail' | 'management' | 'history' = 'detail';
-
   selectedPriority: TechnicalPriority | null = null;
   selectedAssignee: number | null = null;
-
   solution = '';
 
   readonly priorities: TechnicalPriority[] = [
@@ -63,7 +57,6 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   isLoading = false;
   isLoadingAssignees = false;
   isSaving = false;
-
   errorMessage = '';
   assigneesError = '';
   successMessage = '';
@@ -78,9 +71,7 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   ) { }
 
   ngOnInit(): void {
-
     this.loadDetail();
-
     if (this.isAdministrator) {
       this.loadAssignees();
     }
@@ -100,16 +91,16 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   }
 
   get isResponsible(): boolean {
-
     const user = this.authService.getUser();
-
-    return !!user &&
+    return (
+      !!user &&
+      user.role === 'analista' &&
       !!this.ticket &&
-      this.ticket.assignedTo === user.id;
+      this.ticket.assignedTo === user.id
+    );
   }
 
   get canClaim(): boolean {
-
     return (
       this.authService.getUser()?.role === 'analista' &&
       this.ticket?.status === 'Abierto' &&
@@ -118,7 +109,6 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   }
 
   get canAssign(): boolean {
-
     return (
       this.isAdministrator &&
       !!this.ticket &&
@@ -127,7 +117,6 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   }
 
   get canStart(): boolean {
-
     return (
       !!this.ticket &&
       this.ticket.status === 'Abierto' &&
@@ -137,7 +126,6 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   }
 
   get canResolve(): boolean {
-
     return (
       !!this.ticket &&
       this.ticket.status === 'En Proceso' &&
@@ -147,7 +135,6 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   }
 
   get canCloseTicket(): boolean {
-
     return (
       this.isAdministrator &&
       this.ticket?.status === 'Resuelto'
@@ -155,11 +142,14 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   }
 
   get hasAssignmentChanges(): boolean {
-
     return !!this.ticket && (
       this.selectedAssignee !== this.ticket.assignedTo ||
       this.selectedPriority !== this.ticket.technicalPriority
     );
+  }
+
+  get isRequester(): boolean {
+    return this.authService.getUser()?.role === 'usuario';
   }
 
   /* ==========================================
@@ -167,14 +157,12 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   ========================================== */
 
   loadDetail(): void {
-
     if (this.isLoading || this.isSaving) {
       return;
     }
 
     this.isLoading = true;
     this.ticket = null;
-
     this.ticketService.getDetail(this.ticketId)
       .pipe(
         takeUntil(this.destroyed$),
@@ -183,16 +171,13 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe({
-
         next: response => {
-
           if (!response.successful || !response.ticket) {
             this.errorMessage = 'No se pudo obtener el detalle.';
             return;
           }
 
           this.ticket = response.ticket;
-
           this.selectedPriority =
             response.ticket.technicalPriority;
 
@@ -201,11 +186,9 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
         },
 
         error: (error: unknown) => {
-
           if (this.handleUnauthorized(error)) {
             return;
           }
-
           this.errorMessage =
             error instanceof HttpErrorResponse &&
               error.status === 404
@@ -226,15 +209,12 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   ========================================== */
 
   loadAssignees(): void {
-
     if (!this.isAdministrator || this.isLoadingAssignees) {
       return;
     }
-
     this.isLoadingAssignees = true;
     this.assigneesError = '';
     this.assignees = [];
-
     this.ticketService.getAssignees()
       .pipe(
         takeUntil(this.destroyed$),
@@ -243,20 +223,15 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe({
-
         next: response => {
-
           if (!response.successful) {
             this.assigneesError =
               'No se pudieron cargar los responsables.';
             return;
           }
-
           this.assignees = response.assignees;
         },
-
         error: (error: unknown) => {
-
           if (!this.handleUnauthorized(error)) {
             this.assigneesError =
               'No se pudieron cargar los responsables.';
@@ -270,7 +245,6 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   ========================================== */
 
   claimTicket(): void {
-
     if (!this.canClaim || !this.selectedPriority) {
       return;
     }
@@ -285,7 +259,6 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   }
 
   assignTicket(): void {
-
     if (
       !this.canAssign ||
       !this.selectedPriority ||
@@ -314,11 +287,9 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   ========================================== */
 
   startTicket(): void {
-
     if (!this.canStart) {
       return;
     }
-
     this.updateStatus(
       'En Proceso',
       'Atención iniciada correctamente.'
@@ -326,13 +297,10 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   }
 
   resolveTicket(): void {
-
     if (!this.canResolve) {
       return;
     }
-
     const solution = this.solution.trim();
-
     if (!solution || solution.length > 5000) {
       this.errorMessage =
         'Debes ingresar una solución válida.';
@@ -347,11 +315,9 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   }
 
   async confirmCloseTicket(): Promise<void> {
-
     if (!this.canCloseTicket || this.isSaving) {
       return;
     }
-
     const alert = await this.alertController.create({
       header: 'Cerrar ticket',
       message:
@@ -370,9 +336,7 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
     });
 
     await alert.present();
-
     const result = await alert.onDidDismiss();
-
     if (result.role === 'confirm' && this.canCloseTicket) {
       this.updateStatus(
         'Cerrado',
@@ -386,7 +350,6 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
     message: string,
     solution?: string
   ): void {
-
     this.saveOperation(
       this.ticketService.changeStatus(
         this.ticketId,
@@ -405,15 +368,12 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
     request: Observable<{ successful: boolean }>,
     message: string
   ): void {
-
     if (this.isSaving || this.isLoading) {
       return;
     }
-
     this.isSaving = true;
     this.errorMessage = '';
     this.successMessage = '';
-
     request.pipe(
       takeUntil(this.destroyed$),
       finalize(() => {
@@ -421,11 +381,8 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
       })
     )
       .subscribe({
-
         next: response => {
-
           this.isSaving = false;
-
           if (response.successful) {
             this.successMessage = message;
             this.solution = '';
@@ -434,30 +391,21 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
             this.errorMessage =
               'No se pudo confirmar la operación.';
           }
-
           this.loadDetail();
         },
-
         error: (error: unknown) => {
-
           this.isSaving = false;
-
           if (this.handleUnauthorized(error)) {
             return;
           }
-
           if (error instanceof HttpErrorResponse) {
-
             if ([400, 403, 404, 409].includes(error.status)) {
-
               this.errorMessage =
                 error.error?.message ||
                 'No se pudo realizar la operación.';
-
               if (error.status !== 400) {
                 this.loadDetail();
               }
-
               return;
             }
           }
@@ -476,46 +424,35 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   ========================================== */
 
   getEventTitle(event: TicketHistoryItem): string {
-
     if (event.eventType === 'creation') {
       return 'Ticket creado';
     }
-
     if (event.eventType === 'assignment') {
-
       if (!event.previousAssignedName) {
         return 'Ticket asignado';
       }
-
       if (
         event.previousAssignedName !== event.newAssignedName &&
         event.previousPriority !== event.newPriority
       ) {
         return 'Reasignación y cambio de prioridad';
       }
-
       if (event.previousAssignedName !== event.newAssignedName) {
         return 'Ticket reasignado';
       }
-
       if (event.previousPriority !== event.newPriority) {
         return 'Prioridad técnica actualizada';
       }
-
       return 'Asignación actualizada';
     }
 
     switch (event.newStatus) {
-
       case 'En Proceso':
         return 'Atención iniciada';
-
       case 'Resuelto':
         return 'Ticket resuelto';
-
       case 'Cerrado':
         return 'Ticket cerrado';
-
       default:
         return 'Estado actualizado';
     }
@@ -525,7 +462,6 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
     _index: number,
     event: TicketHistoryItem
   ): string {
-
     return `${event.eventType}-${event.eventId}`;
   }
 
@@ -534,7 +470,6 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   ========================================== */
 
   private handleUnauthorized(error: unknown): boolean {
-
     if (
       error instanceof HttpErrorResponse &&
       error.status === 401
@@ -543,15 +478,12 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
         null,
         'unauthorized'
       );
-
       return true;
     }
-
     return false;
   }
 
   close(): void {
-
     if (!this.isSaving) {
       void this.modalController.dismiss();
     }

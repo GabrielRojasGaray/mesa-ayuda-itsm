@@ -26,7 +26,7 @@
         <ion-label>Detalle</ion-label>
       </ion-segment-button>
 
-      <ion-segment-button value="management">
+      <ion-segment-button *ngIf="!isRequester" value="management">
         <ion-label>Gestión</ion-label>
       </ion-segment-button>
 
@@ -193,7 +193,7 @@
               </dd>
             </div>
 
-            <div>
+            <div *ngIf="!isRequester">
               <dt>Configuración utilizada</dt>
 
               <dd>
@@ -237,7 +237,7 @@
            GESTIÓN
       ====================================== -->
 
-      <ng-container *ngIf="selectedTab === 'management'">
+      <ng-container *ngIf="!isRequester && selectedTab === 'management'">
 
         <section *ngIf="canClaim" class="panel">
 

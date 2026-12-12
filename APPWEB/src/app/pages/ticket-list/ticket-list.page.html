@@ -1,42 +1,57 @@
 <ion-header class="ion-no-border">
   <app-header></app-header>
 </ion-header>
-
 <ion-content>
   <main class="list-container">
     <div class="heading">
       <div>
-        <h1>Bandeja de tickets</h1>
-        <p>Consulta las solicitudes pendientes y asignadas.</p>
+        <h1>
+          {{ isRequester
+          ? 'Mis solicitudes'
+          : 'Bandeja de tickets' }}
+        </h1>
+        <p>
+          {{ isRequester
+          ? 'Consulta el estado y seguimiento de tus solicitudes.'
+          : 'Consulta las solicitudes pendientes y asignadas.' }}
+        </p>
       </div>
-
       <ion-button fill="outline" [disabled]="isLoading" (click)="loadTickets()">
         Actualizar
       </ion-button>
     </div>
-
     <div class="list-controls">
-    <ion-item class="filter">
-      <ion-select label="Bandeja" labelPlacement="stacked" interface="popover" [value]="filter" [disabled]="isLoading"
-        (ionChange)="changeFilter($event.detail.value)">
-        <ion-select-option value="unassigned">
-          Sin asignar
-        </ion-select-option>
-
-        <ion-select-option value="mine">
-          Mis tickets
-        </ion-select-option>
-
-        <ion-select-option *ngIf="isAdministrator" value="all">
-          Todos
-        </ion-select-option>
-      </ion-select>
-    </ion-item>
-
+      <!-- FILTROS EQUIPO TI -->
+      <ion-item *ngIf="!isRequester" class="filter">
+        <ion-select label="Bandeja" labelPlacement="stacked" interface="popover" [value]="filter" [disabled]="isLoading"
+          (ionChange)="changeFilter($event.detail.value)">
+          <ion-select-option value="unassigned">
+            Sin asignar
+          </ion-select-option>
+          <ion-select-option value="mine">
+            Mis tickets
+          </ion-select-option>
+          <ion-select-option *ngIf="isAdministrator" value="all">
+            Todos
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+      <!-- FILTROS SOLICITANTE -->
+      <ion-item *ngIf="isRequester" class="filter">
+        <ion-select label="Estado de la solicitud" labelPlacement="stacked" interface="popover" [value]="requestStatus"
+          [disabled]="isLoading" (ionChange)="changeRequestStatus($event.detail.value)">
+          <ion-select-option value="all">
+            Todas mis solicitudes
+          </ion-select-option>
+          <ion-select-option *ngFor="let status of statuses" [value]="status">
+            {{ status }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+      <!-- SELECTOR DE VISTA -->
       <div class="view-control">
         <span class="view-label">Vista</span>
-        <ion-segment aria-label="Vista de tickets" [value]="viewMode"
-          (ionChange)="changeView($event.detail.value)">
+        <ion-segment aria-label="Vista de tickets" [value]="viewMode" (ionChange)="changeView($event.detail.value)">
           <ion-segment-button value="list">
             <ion-label>Listado</ion-label>
           </ion-segment-button>
@@ -122,10 +137,10 @@
         </ion-button>
       </article>
     </div>
-    <div *ngIf="!isLoading && !errorMessage && tickets.length > 0 && viewMode === 'list'"
-      class="ticket-table-wrapper">
+    <div *ngIf="!isLoading && !errorMessage && tickets.length > 0 && viewMode === 'list'" class="ticket-table-wrapper">
       <table class="ticket-table">
-        <caption class="visually-hidden">Tickets de la bandeja seleccionada. Abre un código para consultar el detalle y sus acciones.</caption>
+        <caption class="visually-hidden">Tickets de la bandeja seleccionada. Abre un código para consultar el detalle y
+          sus acciones.</caption>
         <thead>
           <tr>
             <th scope="col">Ticket / Empresa</th>
@@ -153,8 +168,7 @@
               <span class="cell-primary" [class.high-urgency]="ticket.urgency === 'Alta'">
                 Urgencia: {{ ticket.urgency }}
               </span>
-              <span class="cell-secondary"
-                [class.high-urgency]="ticket.technicalPriority === 'Crítica'">
+              <span class="cell-secondary" [class.high-urgency]="ticket.technicalPriority === 'Crítica'">
                 Prioridad: {{ ticket.technicalPriority || 'Sin evaluar' }}
               </span>
             </td>
