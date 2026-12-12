@@ -4,18 +4,33 @@ import {
   OnDestroy,
   OnInit,
 } from '@angular/core';
+
 import { HttpErrorResponse } from '@angular/common/http';
-import { ModalController } from '@ionic/angular';
-import { Observable, Subject, finalize, takeUntil } from 'rxjs';
 
 import {
-  ClaimTicketResponse,
+  AlertController,
+  ModalController,
+} from '@ionic/angular';
+
+import {
+  Observable,
+  Subject,
+  finalize,
+  takeUntil,
+} from 'rxjs';
+
+import {
   TechnicalPriority,
   TicketAssignee,
   TicketDetail,
+  TicketHistoryItem,
   TicketService,
+  TicketStatus,
 } from '../../../services/ticket/ticket.service';
-import { AuthService } from '../../../services/auth/auth.service';
+
+import {
+  AuthService,
+} from '../../../services/auth/auth.service';
 
 @Component({
   selector: 'app-ticket-detail',
@@ -24,13 +39,19 @@ import { AuthService } from '../../../services/auth/auth.service';
   styleUrls: ['./ticket-detail.component.scss'],
 })
 export class TicketDetailComponent implements OnInit, OnDestroy {
+
   @Input() ticketId!: number;
 
   ticket: TicketDetail | null = null;
+
   assignees: TicketAssignee[] = [];
+
+  selectedTab: 'detail' | 'management' | 'history' = 'detail';
 
   selectedPriority: TechnicalPriority | null = null;
   selectedAssignee: number | null = null;
+
+  solution = '';
 
   readonly priorities: TechnicalPriority[] = [
     'Baja',
@@ -41,7 +62,7 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
 
   isLoading = false;
   isLoadingAssignees = false;
-  isClaiming = false;
+  isSaving = false;
 
   errorMessage = '';
   assigneesError = '';
@@ -52,10 +73,12 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   constructor(
     private ticketService: TicketService,
     private authService: AuthService,
-    private modalController: ModalController
-  ) {}
+    private modalController: ModalController,
+    private alertController: AlertController
+  ) { }
 
   ngOnInit(): void {
+
     this.loadDetail();
 
     if (this.isAdministrator) {
@@ -68,11 +91,25 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
     this.destroyed$.complete();
   }
 
+  /* ==========================================
+     PERMISOS
+  ========================================== */
+
   get isAdministrator(): boolean {
     return this.authService.getUser()?.role === 'administrador';
   }
 
+  get isResponsible(): boolean {
+
+    const user = this.authService.getUser();
+
+    return !!user &&
+      !!this.ticket &&
+      this.ticket.assignedTo === user.id;
+  }
+
   get canClaim(): boolean {
+
     return (
       this.authService.getUser()?.role === 'analista' &&
       this.ticket?.status === 'Abierto' &&
@@ -81,6 +118,7 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   }
 
   get canAssign(): boolean {
+
     return (
       this.isAdministrator &&
       !!this.ticket &&
@@ -88,18 +126,56 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
     );
   }
 
+  get canStart(): boolean {
+
+    return (
+      !!this.ticket &&
+      this.ticket.status === 'Abierto' &&
+      this.ticket.assignedTo !== null &&
+      (this.isResponsible || this.isAdministrator)
+    );
+  }
+
+  get canResolve(): boolean {
+
+    return (
+      !!this.ticket &&
+      this.ticket.status === 'En Proceso' &&
+      this.ticket.assignedTo !== null &&
+      (this.isResponsible || this.isAdministrator)
+    );
+  }
+
+  get canCloseTicket(): boolean {
+
+    return (
+      this.isAdministrator &&
+      this.ticket?.status === 'Resuelto'
+    );
+  }
+
+  get hasAssignmentChanges(): boolean {
+
+    return !!this.ticket && (
+      this.selectedAssignee !== this.ticket.assignedTo ||
+      this.selectedPriority !== this.ticket.technicalPriority
+    );
+  }
+
+  /* ==========================================
+     DETALLE
+  ========================================== */
+
   loadDetail(): void {
-    if (this.isLoading || this.isClaiming) {
+
+    if (this.isLoading || this.isSaving) {
       return;
     }
 
     this.isLoading = true;
     this.ticket = null;
-    this.selectedPriority = null;
-    this.selectedAssignee = null;
 
-    this.ticketService
-      .getDetail(this.ticketId)
+    this.ticketService.getDetail(this.ticketId)
       .pipe(
         takeUntil(this.destroyed$),
         finalize(() => {
@@ -107,23 +183,32 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe({
+
         next: response => {
+
           if (!response.successful || !response.ticket) {
             this.errorMessage = 'No se pudo obtener el detalle.';
             return;
           }
 
           this.ticket = response.ticket;
-          this.selectedPriority = response.ticket.technicalPriority;
-          this.selectedAssignee = response.ticket.assignedTo;
+
+          this.selectedPriority =
+            response.ticket.technicalPriority;
+
+          this.selectedAssignee =
+            response.ticket.assignedTo;
         },
+
         error: (error: unknown) => {
+
           if (this.handleUnauthorized(error)) {
             return;
           }
 
           this.errorMessage =
-            error instanceof HttpErrorResponse && error.status === 404
+            error instanceof HttpErrorResponse &&
+              error.status === 404
               ? 'El ticket no está disponible.'
               : 'No se pudo cargar el detalle.';
         },
@@ -136,7 +221,12 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
     this.loadDetail();
   }
 
+  /* ==========================================
+     RESPONSABLES
+  ========================================== */
+
   loadAssignees(): void {
+
     if (!this.isAdministrator || this.isLoadingAssignees) {
       return;
     }
@@ -145,8 +235,7 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
     this.assigneesError = '';
     this.assignees = [];
 
-    this.ticketService
-      .getAssignees()
+    this.ticketService.getAssignees()
       .pipe(
         takeUntil(this.destroyed$),
         finalize(() => {
@@ -154,52 +243,63 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe({
+
         next: response => {
+
           if (!response.successful) {
-            this.assigneesError = 'No se pudieron cargar los responsables.';
+            this.assigneesError =
+              'No se pudieron cargar los responsables.';
             return;
           }
 
           this.assignees = response.assignees;
         },
+
         error: (error: unknown) => {
+
           if (!this.handleUnauthorized(error)) {
-            this.assigneesError = 'No se pudieron cargar los responsables.';
+            this.assigneesError =
+              'No se pudieron cargar los responsables.';
           }
         },
       });
   }
 
+  /* ==========================================
+     TOMAR Y ASIGNAR
+  ========================================== */
+
   claimTicket(): void {
-    if (
-      !this.canClaim ||
-      !this.selectedPriority ||
-      this.isClaiming ||
-      this.isLoading
-    ) {
+
+    if (!this.canClaim || !this.selectedPriority) {
       return;
     }
 
-    this.saveAssignment(
-      this.ticketService.claim(this.ticketId, this.selectedPriority),
+    this.saveOperation(
+      this.ticketService.claim(
+        this.ticketId,
+        this.selectedPriority
+      ),
       'El ticket quedó asignado a ti.'
     );
   }
 
   assignTicket(): void {
+
     if (
       !this.canAssign ||
       !this.selectedPriority ||
       !this.selectedAssignee ||
-      this.isClaiming ||
-      this.isLoading ||
+      !this.hasAssignmentChanges ||
       this.isLoadingAssignees ||
-      !this.assignees.some(person => person.id === this.selectedAssignee)
+      !this.assignees.some(
+        person => person.id === this.selectedAssignee
+      )
     ) {
       return;
     }
 
-    this.saveAssignment(
+    this.saveOperation(
       this.ticketService.assign(
         this.ticketId,
         this.selectedAssignee,
@@ -209,70 +309,241 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
     );
   }
 
-  private saveAssignment(
-    request: Observable<ClaimTicketResponse>,
-    successMessage: string
+  /* ==========================================
+     ESTADOS
+  ========================================== */
+
+  startTicket(): void {
+
+    if (!this.canStart) {
+      return;
+    }
+
+    this.updateStatus(
+      'En Proceso',
+      'Atención iniciada correctamente.'
+    );
+  }
+
+  resolveTicket(): void {
+
+    if (!this.canResolve) {
+      return;
+    }
+
+    const solution = this.solution.trim();
+
+    if (!solution || solution.length > 5000) {
+      this.errorMessage =
+        'Debes ingresar una solución válida.';
+      return;
+    }
+
+    this.updateStatus(
+      'Resuelto',
+      'Ticket resuelto correctamente.',
+      solution
+    );
+  }
+
+  async confirmCloseTicket(): Promise<void> {
+
+    if (!this.canCloseTicket || this.isSaving) {
+      return;
+    }
+
+    const alert = await this.alertController.create({
+      header: 'Cerrar ticket',
+      message:
+        '¿Confirmas el cierre definitivo del ticket? ' +
+        'Esta acción impedirá nuevas modificaciones.',
+      buttons: [
+        {
+          text: 'Cancelar',
+          role: 'cancel',
+        },
+        {
+          text: 'Cerrar ticket',
+          role: 'confirm',
+        },
+      ],
+    });
+
+    await alert.present();
+
+    const result = await alert.onDidDismiss();
+
+    if (result.role === 'confirm' && this.canCloseTicket) {
+      this.updateStatus(
+        'Cerrado',
+        'Ticket cerrado correctamente.'
+      );
+    }
+  }
+
+  private updateStatus(
+    status: Exclude<TicketStatus, 'Abierto'>,
+    message: string,
+    solution?: string
   ): void {
-    this.isClaiming = true;
+
+    this.saveOperation(
+      this.ticketService.changeStatus(
+        this.ticketId,
+        status,
+        solution
+      ),
+      message
+    );
+  }
+
+  /* ==========================================
+     GUARDAR OPERACIONES
+  ========================================== */
+
+  private saveOperation(
+    request: Observable<{ successful: boolean }>,
+    message: string
+  ): void {
+
+    if (this.isSaving || this.isLoading) {
+      return;
+    }
+
+    this.isSaving = true;
     this.errorMessage = '';
     this.successMessage = '';
 
-    request
-      .pipe(
-        takeUntil(this.destroyed$),
-        finalize(() => {
-          this.isClaiming = false;
-        })
-      )
+    request.pipe(
+      takeUntil(this.destroyed$),
+      finalize(() => {
+        this.isSaving = false;
+      })
+    )
       .subscribe({
+
         next: response => {
-          this.isClaiming = false;
-          this.loadDetail();
+
+          this.isSaving = false;
 
           if (response.successful) {
-            this.successMessage = successMessage;
+            this.successMessage = message;
+            this.solution = '';
+            this.selectedTab = 'detail';
           } else {
             this.errorMessage =
-              'No se pudo confirmar la asignación. Revisa los datos.';
+              'No se pudo confirmar la operación.';
           }
+
+          this.loadDetail();
         },
+
         error: (error: unknown) => {
-          this.isClaiming = false;
+
+          this.isSaving = false;
 
           if (this.handleUnauthorized(error)) {
             return;
           }
 
-          this.loadDetail();
-
           if (error instanceof HttpErrorResponse) {
-            if (error.status === 409) {
-              this.errorMessage =
-                'No se pudo asignar. Se actualizaron los datos; revisa el estado y el responsable.';
-              return;
-            }
 
-            if (error.status === 403) {
-              this.errorMessage =
-                'No tienes permiso para realizar esta asignación.';
-              return;
-            }
+            if ([400, 403, 404, 409].includes(error.status)) {
 
-            if (error.status === 400) {
-              this.errorMessage = 'Revisa el responsable y la prioridad.';
+              this.errorMessage =
+                error.error?.message ||
+                'No se pudo realizar la operación.';
+
+              if (error.status !== 400) {
+                this.loadDetail();
+              }
+
               return;
             }
           }
 
           this.errorMessage =
-            'No se pudo confirmar la operación. Revisa el responsable antes de repetir.';
+            'No se pudo confirmar la operación. ' +
+            'Revisa el estado actualizado antes de repetirla.';
+
+          this.loadDetail();
         },
       });
   }
 
+  /* ==========================================
+     HISTORIAL
+  ========================================== */
+
+  getEventTitle(event: TicketHistoryItem): string {
+
+    if (event.eventType === 'creation') {
+      return 'Ticket creado';
+    }
+
+    if (event.eventType === 'assignment') {
+
+      if (!event.previousAssignedName) {
+        return 'Ticket asignado';
+      }
+
+      if (
+        event.previousAssignedName !== event.newAssignedName &&
+        event.previousPriority !== event.newPriority
+      ) {
+        return 'Reasignación y cambio de prioridad';
+      }
+
+      if (event.previousAssignedName !== event.newAssignedName) {
+        return 'Ticket reasignado';
+      }
+
+      if (event.previousPriority !== event.newPriority) {
+        return 'Prioridad técnica actualizada';
+      }
+
+      return 'Asignación actualizada';
+    }
+
+    switch (event.newStatus) {
+
+      case 'En Proceso':
+        return 'Atención iniciada';
+
+      case 'Resuelto':
+        return 'Ticket resuelto';
+
+      case 'Cerrado':
+        return 'Ticket cerrado';
+
+      default:
+        return 'Estado actualizado';
+    }
+  }
+
+  trackHistory(
+    _index: number,
+    event: TicketHistoryItem
+  ): string {
+
+    return `${event.eventType}-${event.eventId}`;
+  }
+
+  /* ==========================================
+     SESIÓN Y MODAL
+  ========================================== */
+
   private handleUnauthorized(error: unknown): boolean {
-    if (error instanceof HttpErrorResponse && error.status === 401) {
-      void this.modalController.dismiss(null, 'unauthorized');
+
+    if (
+      error instanceof HttpErrorResponse &&
+      error.status === 401
+    ) {
+      void this.modalController.dismiss(
+        null,
+        'unauthorized'
+      );
+
       return true;
     }
 
@@ -280,7 +551,8 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   }
 
   close(): void {
-    if (!this.isClaiming) {
+
+    if (!this.isSaving) {
       void this.modalController.dismiss();
     }
   }

@@ -1,198 +1,521 @@
 <ion-header>
+
   <ion-toolbar color="primary">
+
     <ion-title>
       {{ ticket?.code || 'Detalle del ticket' }}
     </ion-title>
 
     <ion-buttons slot="end">
-      <ion-button [disabled]="isClaiming" (click)="close()">
+
+      <ion-button [disabled]="isSaving" (click)="close()">
+
         Cerrar
+
       </ion-button>
+
     </ion-buttons>
+
   </ion-toolbar>
+
+  <ion-toolbar class="segment-toolbar">
+
+    <ion-segment [(ngModel)]="selectedTab" [disabled]="isSaving">
+
+      <ion-segment-button value="detail">
+        <ion-label>Detalle</ion-label>
+      </ion-segment-button>
+
+      <ion-segment-button value="management">
+        <ion-label>Gestión</ion-label>
+      </ion-segment-button>
+
+      <ion-segment-button value="history">
+        <ion-label>Historial</ion-label>
+      </ion-segment-button>
+
+    </ion-segment>
+
+  </ion-toolbar>
+
 </ion-header>
 
 <ion-content>
+
   <main class="detail-container">
-    <p *ngIf="isLoading" role="status">
-      Cargando detalle…
-    </p>
+
+    <div *ngIf="isLoading" class="loading" role="status">
+      <ion-spinner name="crescent"></ion-spinner>
+      <span>Cargando ticket...</span>
+    </div>
 
     <p *ngIf="errorMessage" class="error-message" role="alert">
+
       {{ errorMessage }}
+
+    </p>
+
+    <p *ngIf="successMessage" class="success-message" role="status">
+
+      {{ successMessage }}
+
     </p>
 
     <ion-button *ngIf="!ticket && !isLoading" fill="outline" (click)="retryDetail()">
-      Volver a intentar
+
+      Reintentar
+
     </ion-button>
 
-    <p *ngIf="successMessage" role="status">
-      {{ successMessage }}
-    </p>
+    <ng-container *ngIf="ticket as t">
 
-    <ng-container *ngIf="ticket as currentTicket">
-      <h1>{{ currentTicket.code }}</h1>
-      <p class="status">{{ currentTicket.status }}</p>
+      <!-- RESUMEN -->
 
-      <dl class="detail-grid">
-        <div>
-          <dt>Empresa</dt>
-          <dd>{{ currentTicket.company }}</dd>
-        </div>
+      <div class="ticket-summary">
 
         <div>
-          <dt>Área solicitante</dt>
-          <dd>{{ currentTicket.area }}</dd>
+          <h1>{{ t.code }}</h1>
+          <p>{{ t.company }}</p>
         </div>
 
-        <div>
-          <dt>Solicitante</dt>
-          <dd>
-            {{ currentTicket.requesterName }}<br>
-            {{ currentTicket.requesterEmail }}
-          </dd>
-        </div>
+        <span class="status" [class.in-progress]="t.status === 'En Proceso'" [class.resolved]="t.status === 'Resuelto'"
+          [class.closed]="t.status === 'Cerrado'">
 
-        <div>
-          <dt>Categoría</dt>
-          <dd>{{ currentTicket.category }}</dd>
-        </div>
+          {{ t.status }}
 
-        <div>
-          <dt>Urgencia del solicitante</dt>
-          <dd>{{ currentTicket.urgency }}</dd>
-        </div>
+        </span>
 
-        <div>
-          <dt>Prioridad técnica</dt>
-          <dd>
-            {{ currentTicket.technicalPriority || 'Sin evaluar' }}
-          </dd>
-        </div>
+      </div>
 
-        <div>
-          <dt>Responsable</dt>
-          <dd>{{ currentTicket.assignedName || 'Sin asignar' }}</dd>
-        </div>
+      <!-- =====================================
+           DETALLE
+      ====================================== -->
 
-        <div>
-          <dt>Fecha de creación</dt>
-          <dd>
-            {{ currentTicket.createdAt | date:'dd/MM/yyyy HH:mm' }}
-          </dd>
-        </div>
-        <div>
-          <dt>Inicio del SLA · Santiago</dt>
-          <dd>{{ currentTicket.slaStartedAt | slaDate }}</dd>
-        </div>
+      <ng-container *ngIf="selectedTab === 'detail'">
 
-        <div>
-          <dt>Vencimiento SLA · Santiago</dt>
-          <dd>{{ currentTicket.slaDueAt | slaDate }}</dd>
-        </div>
+        <section class="panel">
 
-        <div>
-          <dt>Estado del SLA</dt>
-          <dd [class.error-message]="currentTicket.slaState === 'Vencido'">
-            {{ currentTicket.slaState }}
-          </dd>
-        </div>
+          <h2>Información general</h2>
 
-        <div>
-          <dt>Configuración utilizada</dt>
-          <dd>
-            {{
-            currentTicket.slaPolicyId
-            ? 'Versión ' + currentTicket.slaPolicyId
-            : 'Sin SLA'
-            }}
-          </dd>
-        </div>
-      </dl>
+          <dl class="detail-grid">
 
-      <section class="description-section">
-        <h2>Descripción</h2>
-        <p class="description">{{ currentTicket.description }}</p>
-      </section>
+            <div>
+              <dt>Solicitante</dt>
+              <dd>{{ t.requesterName }}</dd>
+              <dd>{{ t.requesterEmail }}</dd>
+            </div>
 
-      <section *ngIf="canClaim" class="description-section">
-        <h2>Tomar ticket</h2>
+            <div>
+              <dt>Área solicitante</dt>
+              <dd>{{ t.area }}</dd>
+            </div>
 
-        <p>
-          Evalúa la descripción y selecciona la prioridad técnica.
-          El ticket se asignará a tu usuario.
+            <div>
+              <dt>Categoría</dt>
+              <dd>{{ t.category }}</dd>
+            </div>
+
+            <div>
+              <dt>Urgencia del solicitante</dt>
+              <dd>{{ t.urgency }}</dd>
+            </div>
+
+            <div>
+              <dt>Prioridad técnica</dt>
+              <dd>{{ t.technicalPriority || 'Sin evaluar' }}</dd>
+            </div>
+
+            <div>
+              <dt>Responsable</dt>
+              <dd>{{ t.assignedName || 'Sin asignar' }}</dd>
+            </div>
+
+            <div>
+              <dt>Fecha de creación</dt>
+              <dd>{{ t.createdAt | slaDate }}</dd>
+            </div>
+
+          </dl>
+
+        </section>
+
+        <section class="panel">
+
+          <h2>Descripción</h2>
+
+          <p class="description">
+            {{ t.description }}
+          </p>
+
+        </section>
+
+        <section class="panel">
+
+          <h2>Acuerdo de nivel de servicio</h2>
+
+          <dl class="detail-grid">
+
+            <div>
+              <dt>Inicio SLA · Santiago</dt>
+              <dd>{{ t.slaStartedAt | slaDate }}</dd>
+            </div>
+
+            <div>
+              <dt>Vencimiento SLA · Santiago</dt>
+              <dd>{{ t.slaDueAt | slaDate }}</dd>
+            </div>
+
+            <div>
+              <dt>Estado SLA</dt>
+
+              <dd [class.danger]="t.slaState === 'Vencido'">
+                {{ t.slaState }}
+              </dd>
+            </div>
+
+            <div>
+              <dt>Resultado SLA</dt>
+
+              <dd [class.danger]="t.slaResult === 'Incumplido'" [class.success]="t.slaResult === 'Cumplido'">
+
+                {{ t.slaResult }}
+
+              </dd>
+            </div>
+
+            <div>
+              <dt>Tiempo comprometido</dt>
+
+              <dd>
+                {{ t.slaTargetMinutes !== null
+                ? t.slaTargetMinutes / 60 + ' horas laborales'
+                : 'Sin SLA' }}
+              </dd>
+            </div>
+
+            <div>
+              <dt>Configuración utilizada</dt>
+
+              <dd>
+                {{ t.slaPolicyId
+                ? 'Versión ' + t.slaPolicyId
+                : 'Sin SLA' }}
+              </dd>
+            </div>
+
+          </dl>
+
+        </section>
+
+        <section *ngIf="t.solution" class="panel solution-panel">
+
+          <h2>Solución registrada</h2>
+
+          <p class="description">
+            {{ t.solution }}
+          </p>
+
+          <dl class="detail-grid">
+
+            <div *ngIf="t.resolvedAt">
+              <dt>Fecha de resolución</dt>
+              <dd>{{ t.resolvedAt | slaDate }}</dd>
+            </div>
+
+            <div *ngIf="t.closedAt">
+              <dt>Fecha de cierre</dt>
+              <dd>{{ t.closedAt | slaDate }}</dd>
+            </div>
+
+          </dl>
+
+        </section>
+
+      </ng-container>
+
+      <!-- =====================================
+           GESTIÓN
+      ====================================== -->
+
+      <ng-container *ngIf="selectedTab === 'management'">
+
+        <section *ngIf="canClaim" class="panel">
+
+          <h2>Tomar ticket</h2>
+
+          <p>Selecciona la prioridad técnica para asumir la atención.</p>
+
+          <ion-item>
+
+            <ion-select label="Prioridad técnica" labelPlacement="stacked" interface="popover"
+              placeholder="Seleccionar prioridad" [(ngModel)]="selectedPriority" [disabled]="isSaving">
+
+              <ion-select-option *ngFor="let priority of priorities" [value]="priority">
+
+                {{ priority }}
+
+              </ion-select-option>
+
+            </ion-select>
+
+          </ion-item>
+
+          <ion-button expand="block" [disabled]="!selectedPriority || isSaving" (click)="claimTicket()">
+
+            Tomar ticket
+
+          </ion-button>
+
+        </section>
+
+        <section *ngIf="canAssign" class="panel">
+
+          <h2>Asignar responsable</h2>
+
+          <p>Selecciona un integrante del equipo TI y su prioridad.</p>
+
+          <p *ngIf="isLoadingAssignees" role="status">
+            Cargando responsables...
+          </p>
+
+          <p *ngIf="assigneesError" class="error-message">
+            {{ assigneesError }}
+          </p>
+
+          <ion-button *ngIf="assigneesError" fill="outline" (click)="loadAssignees()">
+
+            Reintentar
+
+          </ion-button>
+
+          <ion-item>
+
+            <ion-select label="Responsable" labelPlacement="stacked" interface="popover"
+              placeholder="Seleccionar responsable" [(ngModel)]="selectedAssignee"
+              [disabled]="isSaving || isLoadingAssignees">
+
+              <ion-select-option *ngFor="let person of assignees" [value]="person.id">
+
+                {{ person.name }}
+                ({{ person.role === 'administrador'
+                ? 'Administrador'
+                : 'Analista' }})
+
+              </ion-select-option>
+
+            </ion-select>
+
+          </ion-item>
+
+          <ion-item>
+
+            <ion-select label="Prioridad técnica" labelPlacement="stacked" interface="popover"
+              placeholder="Seleccionar prioridad" [(ngModel)]="selectedPriority" [disabled]="isSaving">
+
+              <ion-select-option *ngFor="let priority of priorities" [value]="priority">
+
+                {{ priority }}
+
+              </ion-select-option>
+
+            </ion-select>
+
+          </ion-item>
+
+          <ion-button expand="block" [disabled]="
+              isSaving ||
+              isLoadingAssignees ||
+              !selectedPriority ||
+              !selectedAssignee ||
+              !hasAssignmentChanges ||
+              !!assigneesError
+            " (click)="assignTicket()">
+
+            Guardar asignación
+
+          </ion-button>
+
+        </section>
+
+        <section *ngIf="canStart" class="panel">
+
+          <h2>Iniciar atención</h2>
+
+          <p>
+            El ticket cambiará al estado En Proceso.
+            Se conservará el vencimiento del SLA.
+          </p>
+
+          <ion-button expand="block" [disabled]="isSaving || hasAssignmentChanges" (click)="startTicket()">
+
+            Iniciar atención
+
+          </ion-button>
+
+        </section>
+
+        <section *ngIf="canResolve" class="panel">
+
+          <h2>Resolver ticket</h2>
+
+          <p>
+            Describe las acciones realizadas para solucionar
+            el requerimiento.
+          </p>
+
+          <ion-item>
+
+            <ion-textarea label="Solución" labelPlacement="stacked" placeholder="Describe la solución aplicada..."
+              [(ngModel)]="solution" [autoGrow]="true" [rows]="5" [maxlength]="5000" [counter]="true"
+              [disabled]="isSaving">
+
+            </ion-textarea>
+
+          </ion-item>
+
+          <ion-button expand="block" color="success" [disabled]="
+              !solution.trim() ||
+              isSaving ||
+              hasAssignmentChanges
+            " (click)="resolveTicket()">
+
+            Resolver ticket
+
+          </ion-button>
+
+        </section>
+
+        <section *ngIf="canCloseTicket" class="panel">
+
+          <h2>Cierre administrativo</h2>
+
+          <p class="description">
+            {{ t.solution }}
+          </p>
+
+          <p>
+            El cierre será definitivo y quedará registrado
+            en el historial.
+          </p>
+
+          <ion-button expand="block" [disabled]="isSaving" (click)="confirmCloseTicket()">
+
+            Cerrar ticket
+
+          </ion-button>
+
+        </section>
+
+        <section *ngIf="
+            !canClaim &&
+            !canAssign &&
+            !canStart &&
+            !canResolve &&
+            !canCloseTicket
+          " class="panel">
+
+          <h2>Sin acciones disponibles</h2>
+
+          <p>
+            No hay acciones disponibles para tu perfil
+            y el estado actual del ticket.
+          </p>
+
+        </section>
+
+        <p *ngIf="isSaving" role="status">
+          Guardando cambios...
         </p>
 
-        <ion-item>
-          <ion-select label="Prioridad técnica" labelPlacement="stacked" placeholder="Selecciona una prioridad"
-            interface="popover" [disabled]="isClaiming" [(ngModel)]="selectedPriority">
-            <ion-select-option *ngFor="let priority of priorities" [value]="priority">
-              {{ priority }}
-            </ion-select-option>
-          </ion-select>
-        </ion-item>
+      </ng-container>
 
-        <ion-button expand="block" [disabled]="!selectedPriority || isClaiming" (click)="claimTicket()">
-          {{ isClaiming ? 'Asignando…' : 'Tomar ticket' }}
-        </ion-button>
-      </section>
-      <section *ngIf="canAssign" class="description-section">
-        <h2>Asignar responsable</h2>
+      <!-- =====================================
+           HISTORIAL
+      ====================================== -->
 
-        <p>
-          Puedes asignar el ticket a un integrante del equipo TI
-          o seleccionarte a ti mismo.
-        </p>
+      <ng-container *ngIf="selectedTab === 'history'">
 
-        <p *ngIf="isLoadingAssignees" role="status">
-          Cargando responsables…
-        </p>
+        <section class="panel">
 
-        <p *ngIf="assigneesError" class="error-message" role="alert">
-          {{ assigneesError }}
-        </p>
+          <h2>Historial de actividad</h2>
 
-        <ion-button *ngIf="assigneesError" fill="outline" (click)="loadAssignees()">
-          Volver a cargar responsables
-        </ion-button>
+          <p>
+            Movimientos ordenados desde el más reciente.
+          </p>
 
-        <p *ngIf="
-      !isLoadingAssignees &&
-      !assigneesError &&
-      assignees.length === 0
-    ">
-          No hay responsables disponibles.
-        </p>
+          <div class="timeline">
 
-        <ion-item>
-          <ion-select label="Responsable" labelPlacement="stacked" placeholder="Selecciona un responsable"
-            interface="popover" [disabled]="isClaiming || isLoadingAssignees" [(ngModel)]="selectedAssignee">
-            <ion-select-option *ngFor="let person of assignees" [value]="person.id">
-              {{ person.name }}
-              ({{ person.role === 'administrador' ? 'Administrador' : 'Analista' }})
-            </ion-select-option>
-          </ion-select>
-        </ion-item>
+            <article *ngFor="let event of t.history; trackBy: trackHistory" class="timeline-item">
 
-        <ion-item>
-          <ion-select label="Prioridad técnica" labelPlacement="stacked" placeholder="Selecciona una prioridad"
-            interface="popover" [disabled]="isClaiming" [(ngModel)]="selectedPriority">
-            <ion-select-option *ngFor="let priority of priorities" [value]="priority">
-              {{ priority }}
-            </ion-select-option>
-          </ion-select>
-        </ion-item>
+              <div class="timeline-dot" [class.creation]="event.eventType === 'creation'"
+                [class.assignment]="event.eventType === 'assignment'"
+                [class.status-change]="event.eventType === 'status'">
+              </div>
 
-        <ion-button expand="block" [disabled]="
-      isClaiming ||
-      isLoadingAssignees ||
-      !selectedAssignee ||
-      !selectedPriority ||
-      assignees.length === 0
-    " (click)="assignTicket()">
-          {{ isClaiming ? 'Guardando…' : 'Guardar asignación' }}
-        </ion-button>
-      </section>
+              <div class="timeline-content">
+
+                <h3>{{ getEventTitle(event) }}</h3>
+
+                <p class="timeline-author">
+                  {{ event.changedBy }}
+                </p>
+
+                <p class="timeline-date">
+                  {{ event.createdAt | slaDate }} · Santiago
+                </p>
+
+                <ng-container *ngIf="event.eventType === 'assignment'">
+
+                  <p *ngIf="
+                    event.previousAssignedName !== event.newAssignedName
+                  ">
+                    <strong>Responsable</strong><br>
+
+                    {{ event.previousAssignedName || 'Sin asignar' }}
+                    →
+                    {{ event.newAssignedName || 'Sin asignar' }}
+                  </p>
+
+                  <p *ngIf="
+                    event.previousPriority !== event.newPriority
+                  ">
+                    <strong>Prioridad técnica</strong><br>
+
+                    {{ event.previousPriority || 'Sin evaluar' }}
+                    →
+                    {{ event.newPriority || 'Sin evaluar' }}
+                  </p>
+
+                </ng-container>
+
+                <p *ngIf="event.eventType === 'status'">
+
+                  <strong>Estado</strong><br>
+
+                  {{ event.previousStatus }}
+                  →
+                  {{ event.newStatus }}
+
+                </p>
+
+                <p *ngIf="event.observation" class="timeline-observation">
+
+                  {{ event.observation }}
+
+                </p>
+
+              </div>
+
+            </article>
+
+          </div>
+
+        </section>
+
+      </ng-container>
+
     </ng-container>
+
   </main>
+
 </ion-content>
