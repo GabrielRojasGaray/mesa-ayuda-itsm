@@ -5,7 +5,6 @@ import {
   addCircleOutline,
   arrowForwardOutline,
   fileTrayFullOutline,
-  logOutOutline,
   optionsOutline,
 } from 'ionicons/icons';
 
@@ -57,7 +56,6 @@ export class HomePage {
       addCircleOutline,
       arrowForwardOutline,
       fileTrayFullOutline,
-      logOutOutline,
       optionsOutline,
     });
   }
@@ -118,15 +116,5 @@ export class HomePage {
         icon: 'options-outline',
       });
     }
-  }
-
-  signOut(): void {
-    this.authService.signOut();
-    this.user = null;
-    this.actions = [];
-
-    void this.router.navigateByUrl('/login', {
-      replaceUrl: true,
-    });
   }
 }

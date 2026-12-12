@@ -1,3 +1,4 @@
+import { AppHeaderComponent } from '../../components/app-header/app-header.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -10,6 +11,7 @@ import { TicketCreatePage } from './ticket-create.page';
 
 @NgModule({
   imports: [
+    AppHeaderComponent, 
     CommonModule,
     FormsModule,
     IonicModule,

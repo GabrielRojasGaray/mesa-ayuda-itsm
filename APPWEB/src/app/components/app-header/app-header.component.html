@@ -1,0 +1,23 @@
+  <ion-toolbar class="home-toolbar">
+    <div class="toolbar-content">
+      <a class="brand" routerLink="/home" routerDirection="root" aria-label="Ir al inicio">
+        <img src="assets/img/logo2.png" alt="Transportes Santa María" class="brand-logo">
+
+        <div class="brand-divider" aria-hidden="true"></div>
+
+        <div class="brand-text">
+          <strong>Mesa de Ayuda TI</strong>
+          <span>TSM · PetroAmerica</span>
+        </div>
+      </a>
+
+      <ion-button routerLink="/home" routerDirection="root" fill="clear" class="home-button" aria-label="Inicio">
+        <ion-icon slot="start" name="home-outline" aria-hidden="true"></ion-icon>
+        <span class="logout-label">Inicio</span>
+      </ion-button>
+      <ion-button fill="clear" class="logout-button" aria-label="Cerrar sesión" (click)="signOut()">
+        <ion-icon slot="start" name="log-out-outline" aria-hidden="true"></ion-icon>
+        <span class="logout-label">Cerrar sesión</span>
+      </ion-button>
+    </div>
+  </ion-toolbar>
