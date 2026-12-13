@@ -1,6 +1,11 @@
 'use strict';
 
 const db = require('../config/database');
+const attachmentModel = require('./api_ticket_attachment');
+
+const {
+    removeAttachments,
+} = require('../services/attachment');
 
 function canAccess(ticket, user) {
     if (user.role === 'administrador') {
@@ -116,8 +121,12 @@ async function create({
     user,
     visibility,
     message,
+    attachments = [],
 }) {
     const connection = await db.getConnection();
+
+    let savedAttachments = [];
+    let committing = false;
 
     try {
         await connection.beginTransaction();
@@ -192,6 +201,19 @@ async function create({
             ]
         );
 
+        // Registrar los archivos asociados al comentario.
+        if (attachments.length > 0) {
+            savedAttachments = await attachmentModel.create({
+                connection,
+                ticketId,
+                commentId: result.insertId,
+                uploadedBy: user.id,
+                attachments,
+            });
+        }
+
+        committing = true;
+
         await connection.commit();
 
         return {
@@ -202,9 +224,13 @@ async function create({
                 visibility,
             },
         };
-
     } catch (error) {
         await connection.rollback();
+
+        if (!committing && savedAttachments.length > 0) {
+            await removeAttachments(savedAttachments);
+        }
+
         throw error;
 
     } finally {

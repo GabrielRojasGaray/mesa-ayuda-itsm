@@ -14,7 +14,9 @@
   "dependencies": {
     "bcryptjs": "3.0.3",
     "express": "^4.17.3",
+    "file-type": "^21.3.4",
     "luxon": "3.7.2",
+    "multer": "^2.5.0",
     "mysql2": "^3.15.3",
     "njwt": "^1.2.0"
   },

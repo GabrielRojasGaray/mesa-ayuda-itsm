@@ -105,6 +105,9 @@ async function create(req, res, next) {
             user: req.user,
             visibility,
             message: message.trim(),
+            ...(req.attachments?.length
+                ? { attachments: req.attachments }
+                : {}),
         });
 
         if (!result.successful) {

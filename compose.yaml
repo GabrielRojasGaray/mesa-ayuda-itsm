@@ -9,11 +9,14 @@ services:
       DB_USER: ${MYSQL_USER:?Falta MYSQL_USER}
       DB_PASSWORD: ${MYSQL_PASSWORD:?Falta MYSQL_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET}
+      UPLOAD_DIR: /data/attachments
     depends_on:
       mysql:
         condition: service_healthy
     ports:
       - "127.0.0.1:8010:8010"
+    volumes:
+      - ticket_attachments:/data/attachments
 
   appweb:
     build: ./APPWEB
@@ -40,3 +43,4 @@ services:
 
 volumes:
   mysql_data:
+  ticket_attachments:

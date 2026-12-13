@@ -3,6 +3,11 @@
 const db = require('../config/database');
 const policyModel = require('./api_sla_policy');
 const { prepareSla } = require('../services/ticket_sla');
+const attachmentModel = require('./api_ticket_attachment');
+
+const {
+  removeAttachments,
+} = require('../services/attachment');
 
 async function create({
   requesterId,
@@ -10,43 +15,100 @@ async function create({
   categoryId,
   urgency,
   description,
+  attachments = [],
 }) {
-  const [result] = await db.execute(
-    `INSERT INTO tickets (
-       company_id,
-       area_id,
-       requester_id,
-       category_id,
-       urgency,
-       description
-     )
-     SELECT
-       u.company_id,
-       ca.area_id,
-       u.id,
-       c.id,
-       ?,
-       ?
-     FROM users AS u
-     INNER JOIN company_areas AS ca
-       ON ca.company_id = u.company_id
-       AND ca.area_id = ?
-     INNER JOIN categories AS c
-       ON c.id = ?
-     WHERE u.id = ?
-       AND u.is_active = TRUE`,
-    [
-      urgency,
-      description,
-      areaId,
-      categoryId,
-      requesterId,
-    ]
-  );
 
-  return result.affectedRows === 0
-    ? null
-    : { id: result.insertId };
+  const hasAttachments = attachments.length > 0;
+
+  const connection = hasAttachments
+    ? await db.getConnection()
+    : db;
+
+  let savedAttachments = [];
+  let committing = false;
+
+  try {
+    if (hasAttachments) {
+      await connection.beginTransaction();
+    }
+
+    const [result] = await connection.execute(
+      `INSERT INTO tickets (
+         company_id,
+         area_id,
+         requester_id,
+         category_id,
+         urgency,
+         description
+       )
+       SELECT
+         u.company_id,
+         ca.area_id,
+         u.id,
+         c.id,
+         ?,
+         ?
+       FROM users AS u
+       INNER JOIN company_areas AS ca
+         ON ca.company_id = u.company_id
+         AND ca.area_id = ?
+       INNER JOIN categories AS c
+         ON c.id = ?
+       WHERE u.id = ?
+         AND u.is_active = TRUE`,
+      [
+        urgency,
+        description,
+        areaId,
+        categoryId,
+        requesterId,
+      ]
+    );
+
+    if (result.affectedRows === 0) {
+      if (hasAttachments) {
+        await connection.rollback();
+      }
+
+      return null;
+    }
+
+    const ticketId = result.insertId;
+
+    if (hasAttachments) {
+      // Registrar las evidencias del ticket.
+      savedAttachments = await attachmentModel.create({
+        connection,
+        ticketId,
+        uploadedBy: requesterId,
+        attachments,
+      });
+
+      committing = true;
+
+      await connection.commit();
+    }
+
+    return {
+      id: ticketId,
+    };
+
+  } catch (error) {
+    if (hasAttachments) {
+      await connection.rollback();
+
+      if (!committing && savedAttachments.length > 0) {
+        await removeAttachments(savedAttachments);
+      }
+    }
+
+    throw error;
+
+  } finally {
+    if (hasAttachments) {
+      connection.release();
+    }
+  }
 }
 
 async function claim({ ticketId, userId, technicalPriority }) {
