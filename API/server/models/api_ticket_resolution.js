@@ -1,12 +1,13 @@
 'use strict';
 
 const db = require('../config/database');
+const policyModel = require('./api_sla_policy');
 
-async function confirm({
-    ticketId,
-    requesterId,
-    resolvedAt,
-}) {
+const {
+    prepareReopening,
+} = require('../services/ticket_reopening');
+
+async function respond({ ticketId, requesterId, resolvedAt, action, reason, }) {
     const connection = await db.getConnection();
 
     try {
@@ -16,10 +17,25 @@ async function confirm({
             `SELECT
                 id,
                 status,
+                assigned_to AS assignedTo,
+                technical_priority AS technicalPriority,
+                sla_policy_id AS slaPolicyId,
+                sla_paused_ms AS slaPausedMs,
+
                 DATE_FORMAT(
                     resolved_at,
                     '%Y-%m-%dT%H:%i:%s.%fZ'
-                ) AS resolvedAt
+                ) AS resolvedAt,
+
+                DATE_FORMAT(
+                    sla_started_at,
+                    '%Y-%m-%dT%H:%i:%s.%fZ'
+                ) AS slaStartedAt,
+
+                DATE_FORMAT(
+                    sla_due_at,
+                    '%Y-%m-%dT%H:%i:%s.%fZ'
+                ) AS slaDueAt
              FROM tickets
              WHERE id = ?
                AND requester_id = ?
@@ -59,21 +75,79 @@ async function confirm({
             };
         }
 
-        const now = new Date()
+        const currentDate = new Date();
+
+        const now = currentDate
             .toISOString()
             .slice(0, 23)
             .replace('T', ' ');
 
-        await connection.execute(
-            `UPDATE tickets
-             SET status = 'Cerrado',
-                 closed_at = ?,
-                 closure_type = 'Solicitante',
-                 confirmation_due_at = NULL
-             WHERE id = ?`,
-            [now, ticketId]
-        );
+        let newStatus;
+        let eventType;
+        let observation;
 
+        // Confirmación del solicitante.
+        if (action === 'confirm') {
+            newStatus = 'Cerrado';
+            eventType = 'Confirmacion';
+            observation = 'Solución confirmada por el solicitante.';
+
+            await connection.execute(
+                `UPDATE tickets
+                SET status = 'Cerrado',
+                    closed_at = ?,
+                    closure_type = 'Solicitante',
+                    confirmation_due_at = NULL
+                WHERE id = ?`,
+                [now, ticketId]
+            );
+
+        } else if (action === 'reopen') {
+
+            // Reapertura de la solicitud.
+            newStatus = 'En Proceso';
+            eventType = 'Reapertura';
+            observation = reason.trim();
+
+            let policy = null;
+
+            if (ticket.slaPolicyId !== null) {
+                policy = await policyModel.findById(
+                    ticket.slaPolicyId,
+                    connection
+                );
+            }
+
+            const sla = prepareReopening({
+                ticket,
+                policy,
+                now: currentDate,
+            });
+
+            await connection.execute(
+                `UPDATE tickets
+                SET status = 'En Proceso',
+                    solution = NULL,
+                    resolved_at = NULL,
+                    closed_at = NULL,
+                    closure_type = NULL,
+                    confirmation_due_at = NULL,
+                    sla_paused_ms = ?,
+                    sla_due_at = ?,
+                    reopen_count = reopen_count + 1
+                WHERE id = ?`,
+                [
+                    sla.pausedMs,
+                    sla.dueAt,
+                    ticketId,
+                ]
+            );
+
+        } else {
+            throw new Error('Acción de resolución inválida.');
+        }
+
+        // Registrar movimiento en el historial.
         await connection.execute(
             `INSERT INTO ticket_status_changes (
                 ticket_id,
@@ -84,31 +158,29 @@ async function confirm({
                 observation,
                 created_at
             )
-            VALUES (
-                ?, ?,
-                'Resuelto',
-                'Cerrado',
-                'Confirmacion',
-                ?,
-                ?
-            )`,
+            VALUES (?, ?, ?, ?, ?, ?, ?)`,
             [
                 ticketId,
                 requesterId,
-                'Solución confirmada por el solicitante.',
+                ticket.status,
+                newStatus,
+                eventType,
+                observation,
                 now,
             ]
         );
-
         await connection.commit();
 
         return {
             successful: true,
             ticket: {
                 id: ticketId,
-                previousStatus: 'Resuelto',
-                status: 'Cerrado',
-                closureType: 'Solicitante',
+                previousStatus: ticket.status,
+                status: newStatus,
+                closureType:
+                    action === 'confirm'
+                        ? 'Solicitante'
+                        : null,
             },
         };
 
@@ -120,6 +192,21 @@ async function confirm({
     }
 }
 
+async function confirm(data) {
+    return respond({
+        ...data,
+        action: 'confirm',
+    });
+}
+
+async function reopen(data) {
+    return respond({
+        ...data,
+        action: 'reopen',
+    });
+}
+
 module.exports = {
     confirm,
+    reopen,
 };

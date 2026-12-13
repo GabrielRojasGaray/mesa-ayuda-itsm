@@ -2,7 +2,7 @@
 
 const resolutionModel = require('../models/api_ticket_resolution');
 
-async function confirm(req, res, next) {
+async function respond(req, res, next, action) {
     const rawId = req.params.id;
     const ticketId = Number(rawId);
 
@@ -30,12 +30,34 @@ async function confirm(req, res, next) {
             message: 'Fecha de resolución inválida.',
         });
     }
+    const { reason } = req.body ?? {};
+
+    if (
+        action === 'reopen' &&
+        (
+            typeof reason !== 'string' ||
+            reason.trim().length === 0 ||
+            reason.trim().length > 5000
+        )
+    ) {
+        return res.status(400).json({
+            successful: false,
+            message: 'Ingresa un motivo de reapertura de hasta 5000 caracteres.',
+        });
+    }
 
     try {
-        const result = await resolutionModel.confirm({
+        const operation = action === 'confirm'
+            ? resolutionModel.confirm
+            : resolutionModel.reopen;
+
+        const result = await operation({
             ticketId,
             requesterId: req.user.id,
             resolvedAt,
+            reason: action === 'reopen'
+                ? reason.trim()
+                : undefined,
         });
 
         if (!result.successful) {
@@ -47,7 +69,9 @@ async function confirm(req, res, next) {
 
         return res.status(200).json({
             successful: true,
-            message: 'Solución confirmada correctamente.',
+            message: action === 'confirm'
+                ? 'Solución confirmada correctamente.'
+                : 'La solicitud fue reabierta correctamente.',
             ticket: result.ticket,
         });
 
@@ -56,6 +80,15 @@ async function confirm(req, res, next) {
     }
 }
 
+async function confirm(req, res, next) {
+    return respond(req, res, next, 'confirm');
+}
+
+async function reopen(req, res, next) {
+    return respond(req, res, next, 'reopen');
+}
+
 module.exports = {
     confirm,
+    reopen,
 };

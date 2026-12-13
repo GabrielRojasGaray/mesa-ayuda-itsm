@@ -57,6 +57,8 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   isLoading = false;
   isLoadingAssignees = false;
   isSaving = false;
+  showReopenForm = false;
+  reopenReason = '';
   errorMessage = '';
   assigneesError = '';
   successMessage = '';
@@ -150,6 +152,14 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
 
   get isRequester(): boolean {
     return this.authService.getUser()?.role === 'usuario';
+  }
+
+  get canRespondResolution(): boolean {
+    return (
+      this.isRequester &&
+      this.ticket?.status === 'Resuelto' &&
+      !!this.ticket.resolvedAt
+    );
   }
 
   /* ==========================================
@@ -314,6 +324,156 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
     );
   }
 
+  /* ==========================================
+   CONFIRMACIÓN DEL SOLICITANTE
+========================================== */
+
+  async confirmResolution(): Promise<void> {
+
+    if (
+      !this.canRespondResolution ||
+      this.isSaving ||
+      this.isLoading ||
+      !this.ticket?.resolvedAt
+    ) {
+      return;
+    }
+
+    const resolvedAt = this.ticket.resolvedAt;
+
+    const alert = await this.alertController.create({
+      header: 'Confirmar solución',
+
+      message:
+        '¿Confirmas que tu problema ha sido solucionado? ' +
+        'La solicitud se cerrará definitivamente.',
+
+      buttons: [
+        {
+          text: 'Cancelar',
+          role: 'cancel',
+        },
+        {
+          text: 'Confirmar solución',
+          role: 'confirm',
+        },
+      ],
+    });
+
+    await alert.present();
+
+    const result = await alert.onDidDismiss();
+
+    if (
+      result.role !== 'confirm' ||
+      !this.canRespondResolution ||
+      this.ticket?.resolvedAt !== resolvedAt
+    ) {
+      return;
+    }
+
+    this.saveOperation(
+      this.ticketService.confirmResolution(
+        this.ticketId,
+        resolvedAt
+      ),
+      'Solución confirmada. La solicitud ha sido cerrada.'
+    );
+  }
+
+  /* ==========================================
+     REAPERTURA DE SOLICITUD
+  ========================================== */
+
+  openReopenForm(): void {
+
+    if (
+      !this.canRespondResolution ||
+      this.isSaving ||
+      this.isLoading
+    ) {
+      return;
+    }
+
+    this.showReopenForm = true;
+    this.reopenReason = '';
+    this.errorMessage = '';
+    this.successMessage = '';
+  }
+
+  cancelReopen(): void {
+
+    if (this.isSaving) {
+      return;
+    }
+
+    this.showReopenForm = false;
+    this.reopenReason = '';
+    this.errorMessage = '';
+  }
+
+  async reopenRequest(): Promise<void> {
+
+    if (
+      !this.canRespondResolution ||
+      this.isSaving ||
+      this.isLoading ||
+      !this.ticket?.resolvedAt
+    ) {
+      return;
+    }
+
+    const reason = this.reopenReason.trim();
+
+    if (!reason || reason.length > 5000) {
+      this.errorMessage =
+        'Ingresa un motivo válido de hasta 5000 caracteres.';
+      return;
+    }
+
+    const resolvedAt = this.ticket.resolvedAt;
+
+    const alert = await this.alertController.create({
+      header: 'Solicitar nueva revisión',
+
+      message:
+        'La solicitud volverá al equipo TI para que ' +
+        'revise nuevamente el problema informado.',
+
+      buttons: [
+        {
+          text: 'Cancelar',
+          role: 'cancel',
+        },
+        {
+          text: 'Solicitar revisión',
+          role: 'confirm',
+        },
+      ],
+    });
+
+    await alert.present();
+
+    const result = await alert.onDidDismiss();
+
+    if (
+      result.role !== 'confirm' ||
+      !this.canRespondResolution ||
+      this.ticket?.resolvedAt !== resolvedAt
+    ) {
+      return;
+    }
+
+    this.saveOperation(
+      this.ticketService.reopenRequest(
+        this.ticketId,
+        resolvedAt,
+        reason
+      ),
+      'Solicitud reabierta. El equipo TI revisará nuevamente tu problema.'
+    );
+  }
+
   async confirmCloseTicket(): Promise<void> {
     if (!this.canCloseTicket || this.isSaving) {
       return;
@@ -386,8 +546,11 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
           if (response.successful) {
             this.successMessage = message;
             this.solution = '';
+            this.reopenReason = '';
+            this.showReopenForm = false;
             this.selectedTab = 'detail';
-          } else {
+          }
+          else {
             this.errorMessage =
               'No se pudo confirmar la operación.';
           }
@@ -448,11 +611,16 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
 
     switch (event.newStatus) {
       case 'En Proceso':
-        return 'Atención iniciada';
+        return event.previousStatus === 'Resuelto'
+          ? 'Solicitud reabierta'
+          : 'Atención iniciada';
+
       case 'Resuelto':
         return 'Ticket resuelto';
+
       case 'Cerrado':
         return 'Ticket cerrado';
+
       default:
         return 'Estado actualizado';
     }

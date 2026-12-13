@@ -231,6 +231,60 @@
 
         </section>
 
+        <section *ngIf="canRespondResolution" class="panel">
+
+          <h2>¿Se solucionó tu problema?</h2>
+
+          <p>
+            Revisa la solución registrada por el equipo TI.
+            Si el problema persiste, puedes solicitar
+            una nueva revisión.
+          </p>
+
+          <ng-container *ngIf="!showReopenForm">
+
+            <ion-button expand="block" color="success" [disabled]="isSaving || isLoading" (click)="confirmResolution()">
+              Confirmar solución
+            </ion-button>
+
+            <ion-button expand="block" fill="outline" [disabled]="isSaving || isLoading" (click)="openReopenForm()">
+              El problema persiste
+            </ion-button>
+
+          </ng-container>
+
+          <!-- Formulario de reapertura -->
+
+          <ng-container *ngIf="showReopenForm">
+
+            <ion-textarea label="Motivo de la reapertura" labelPlacement="stacked"
+              placeholder="Explica qué problema continúa presentándose..." [(ngModel)]="reopenReason" [autoGrow]="true"
+              [rows]="5" [maxlength]="5000" [counter]="true" [disabled]="isSaving">
+            </ion-textarea>
+
+            <ion-button expand="block" [disabled]="
+        isSaving ||
+        isLoading ||
+        !reopenReason.trim() ||
+        reopenReason.trim().length > 5000
+      " (click)="reopenRequest()">
+
+              <ion-spinner *ngIf="isSaving" name="crescent"></ion-spinner>
+
+              <span *ngIf="!isSaving">
+                Solicitar nueva revisión
+              </span>
+
+            </ion-button>
+
+            <ion-button expand="block" fill="outline" [disabled]="isSaving" (click)="cancelReopen()">
+              Cancelar
+            </ion-button>
+
+          </ng-container>
+
+        </section>
+
       </ng-container>
 
       <!-- =====================================

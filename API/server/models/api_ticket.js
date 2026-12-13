@@ -105,6 +105,7 @@ async function saveAssignment({
            sla_started_at, '%Y-%m-%d %H:%i:%s.%f'
          ) AS slaStartedAt,
          sla_target_minutes AS slaTargetMinutes,
+         sla_paused_ms AS slaPausedMs,
          DATE_FORMAT(
            sla_due_at, '%Y-%m-%d %H:%i:%s.%f'
          ) AS slaDueAt

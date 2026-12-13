@@ -406,6 +406,45 @@ export class TicketService {
     );
   }
 
+
+  /*  CONFIRMACIÓN DEL SOLICITANTE */
+
+  confirmResolution(
+    ticketId: number,
+    resolvedAt: string
+  ): Observable<{ successful: boolean }> {
+
+    return this.http.patch<{ successful: boolean }>(
+      `/api/ticket/requests/${ticketId}/confirm/`,
+      {
+        resolvedAt,
+      },
+      {
+        headers: this.authorizationHeaders(),
+      }
+    );
+  }
+
+  /* REAPERTURA DE SOLICITUD*/
+
+  reopenRequest(
+    ticketId: number,
+    resolvedAt: string,
+    reason: string
+  ): Observable<{ successful: boolean }> {
+
+    return this.http.patch<{ successful: boolean }>(
+      `/api/ticket/requests/${ticketId}/reopen/`,
+      {
+        resolvedAt,
+        reason,
+      },
+      {
+        headers: this.authorizationHeaders(),
+      }
+    );
+  }
+
   /* Cambiar estado del ticket */
 
   changeStatus(

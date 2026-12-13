@@ -26,5 +26,6 @@ module.exports = (app) => {
   app.patch('/api/ticket/:id/status/', md_auth.auth, allowRoles('analista', 'administrador'), statusCtrl.changeStatus);
   app.get('/api/ticket/:id/', md_auth.auth, allowRoles('analista', 'administrador'), detailCtrl.getDetail);
   app.patch('/api/ticket/requests/:id/confirm/', md_auth.auth, allowRoles('usuario'), resolutionCtrl.confirm);
+  app.patch('/api/ticket/requests/:id/reopen/', md_auth.auth, allowRoles('usuario'), resolutionCtrl.reopen);
 
 };

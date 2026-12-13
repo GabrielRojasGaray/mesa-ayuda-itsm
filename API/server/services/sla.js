@@ -89,7 +89,7 @@ function validatePolicy(policy) {
     }
 }
 
-function calculateDeadline({ startedAt, priority, policy }) {
+function calculateDeadline({ startedAt, priority, policy, pausedMs = 0, }) {
     validatePolicy(policy);
 
     // El instante debe incluir Z o un desplazamiento horario.
@@ -116,7 +116,11 @@ function calculateDeadline({ startedAt, priority, policy }) {
         throw new Error('Prioridad SLA no configurada.');
     }
 
-    let remaining = target.targetMinutes;
+    if (!Number.isSafeInteger(pausedMs) || pausedMs < 0) {
+        throw new Error('Tiempo de pausa SLA inválido.');
+    }
+
+    let remaining = target.targetMinutes + pausedMs / 60000;
 
     // Límite defensivo para evitar un bucle sin fin.
     for (let day = 0; day < 3660; day += 1) {
@@ -167,8 +171,91 @@ function calculateDeadline({ startedAt, priority, policy }) {
     throw new Error('No se encontró un vencimiento dentro de diez años.');
 }
 
+function calculateWorkingMilliseconds({
+    startedAt,
+    endedAt,
+    policy,
+}) {
+    validatePolicy(policy);
+
+    let cursor = DateTime.fromISO(startedAt, {
+        zone: policy.timezone,
+    });
+
+    const end = DateTime.fromISO(endedAt, {
+        zone: policy.timezone,
+    });
+
+    if (
+        !cursor.isValid ||
+        !end.isValid ||
+        end < cursor
+    ) {
+        throw new Error('Intervalo de pausa SLA inválido.');
+    }
+
+    let total = 0;
+
+    for (
+        let day = 0;
+        day < 3660 && cursor < end;
+        day += 1
+    ) {
+        const exception = policy.exceptions.find(
+            item => item.date === cursor.toISODate()
+        );
+
+        const schedule = exception
+            ? (exception.isWorkingDay ? exception : null)
+            : policy.schedule.find(
+                item => item.weekday === cursor.weekday
+            );
+
+        if (schedule) {
+            const opens = cursor.startOf('day').set(
+                parseTime(schedule.opensAt)
+            );
+
+            const closes = cursor.startOf('day').set(
+                parseTime(schedule.closesAt)
+            );
+
+            if (
+                !opens.isValid ||
+                !closes.isValid ||
+                closes <= opens
+            ) {
+                throw new Error('Jornada SLA inválida.');
+            }
+
+            const from = Math.max(
+                cursor.toMillis(),
+                opens.toMillis()
+            );
+
+            const to = Math.min(
+                end.toMillis(),
+                closes.toMillis()
+            );
+
+            if (to > from) {
+                total += to - from;
+            }
+        }
+
+        cursor = cursor.plus({ days: 1 }).startOf('day');
+    }
+
+    if (cursor < end) {
+        throw new Error('El intervalo SLA supera diez años.');
+    }
+
+    return total;
+}
+
 
 
 module.exports = {
     calculateDeadline,
+    calculateWorkingMilliseconds,
 };

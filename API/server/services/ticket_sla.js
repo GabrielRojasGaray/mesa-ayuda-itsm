@@ -68,6 +68,7 @@ function prepareSla({
     startedAt,
     priority: technicalPriority,
     policy,
+    pausedMs: Number(ticket.slaPausedMs ?? 0),
   });
 
   return {
