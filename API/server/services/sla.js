@@ -253,9 +253,71 @@ function calculateWorkingMilliseconds({
     return total;
 }
 
+function calculateConfirmationDueAt({ resolvedAt, policy }) {
+    validatePolicy(policy);
+
+    let remaining = policy.confirmationDays;
+
+    if (
+        !Number.isInteger(remaining) ||
+        remaining < 1 ||
+        remaining > 30
+    ) {
+        throw new Error('Plazo de confirmación inválido.');
+    }
+
+    let day = DateTime.fromJSDate(resolvedAt, {
+        zone: policy.timezone,
+    });
+
+    if (!day.isValid) {
+        throw new Error('Fecha de resolución inválida.');
+    }
+
+    // Contamos jornadas completas desde el día siguiente.
+    for (let i = 0; i < 3660; i += 1) {
+        day = day.plus({ days: 1 }).startOf('day');
+
+        const exception = policy.exceptions.find(
+            item => item.date === day.toISODate()
+        );
+
+        const schedule = exception
+            ? (exception.isWorkingDay ? exception : null)
+            : policy.schedule.find(
+                item => item.weekday === day.weekday
+            );
+
+        if (!schedule) {
+            continue;
+        }
+
+        remaining -= 1;
+
+        if (remaining === 0) {
+            const close = day.set(
+                parseTime(schedule.closesAt)
+            );
+
+            if (!close.isValid) {
+                throw new Error('Hora de cierre inválida.');
+            }
+
+            return close
+                .toUTC()
+                .toFormat('yyyy-MM-dd HH:mm:ss.SSS');
+        }
+    }
+
+    throw new Error(
+        'No se encontró una jornada de cierre disponible.'
+    );
+}
+
 
 
 module.exports = {
     calculateDeadline,
     calculateWorkingMilliseconds,
+    calculateConfirmationDueAt,
 };

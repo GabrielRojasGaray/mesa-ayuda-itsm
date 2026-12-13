@@ -2,9 +2,17 @@
 
 const db = require('../config/database');
 
+const policyModel = require('./api_sla_policy');
+
+const {
+    calculateConfirmationDueAt,
+} = require('../services/sla');
+
 const {
     validateTransition,
 } = require('../services/ticket_status');
+
+
 
 async function changeStatus({
     ticketId,
@@ -21,12 +29,13 @@ async function changeStatus({
         // Bloqueamos el registro durante la operación.
         const [rows] = await connection.execute(
             `SELECT
-          id,
-          status,
-          assigned_to AS assignedTo
-       FROM tickets
-       WHERE id = ?
-       FOR UPDATE`,
+                id,
+                status,
+                assigned_to AS assignedTo,
+                sla_policy_id AS slaPolicyId
+            FROM tickets
+            WHERE id = ?
+            FOR UPDATE`,
             [ticketId]
         );
 
@@ -61,7 +70,9 @@ async function changeStatus({
         }
 
         // Fecha UTC común para el cambio y su auditoría.
-        const now = new Date()
+        const currentDate = new Date();
+
+        const now = currentDate
             .toISOString()
             .slice(0, 23)
             .replace('T', ' ');
@@ -83,16 +94,51 @@ async function changeStatus({
 
         // Resolver ticket.
         if (newStatus === 'Resuelto') {
+
+            let policyId = ticket.slaPolicyId;
+
+            if (policyId === null) {
+                const [configuration] = await connection.execute(
+                    `SELECT active_policy_id AS activePolicyId
+                    FROM sla_configuration
+                    WHERE id = 1`
+                );
+
+                policyId = configuration[0]?.activePolicyId;
+            }
+
+            let confirmationDueAt = null;
+
+            if (policyId != null) {
+                const policy = await policyModel.findById(
+                    policyId,
+                    connection
+                );
+
+                if (!policy) {
+                    throw new Error(
+                        'No se encontró la configuración SLA.'
+                    );
+                }
+
+                confirmationDueAt = calculateConfirmationDueAt({
+                    resolvedAt: currentDate,
+                    policy,
+                });
+            }
+
             await connection.execute(
                 `UPDATE tickets
-         SET status = ?,
-             solution = ?,
-             resolved_at = ?
-         WHERE id = ?`,
+                SET status = ?,
+                    solution = ?,
+                    resolved_at = ?,
+                    confirmation_due_at = ?
+                WHERE id = ?`,
                 [
                     newStatus,
                     observation,
                     now,
+                    confirmationDueAt,
                     ticketId,
                 ]
             );
@@ -102,11 +148,11 @@ async function changeStatus({
         if (newStatus === 'Cerrado') {
             await connection.execute(
                 `UPDATE tickets
-         SET status = ?,
-             closed_at = ?,
-             closure_type = 'Administrador',
-             confirmation_due_at = NULL
-         WHERE id = ?`,
+                SET status = ?,
+                    closed_at = ?,
+                    closure_type = 'Administrador',
+                    confirmation_due_at = NULL
+                WHERE id = ?`,
                 [
                     newStatus,
                     now,
@@ -124,15 +170,15 @@ async function changeStatus({
 
         await connection.execute(
             `INSERT INTO ticket_status_changes (
-        ticket_id,
-        changed_by,
-        previous_status,
-        new_status,
-        event_type,
-        observation,
-        created_at
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?)`,
+                ticket_id,
+                changed_by,
+                previous_status,
+                new_status,
+                event_type,
+                observation,
+                created_at
+                )
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
             [
                 ticketId,
                 user.id,

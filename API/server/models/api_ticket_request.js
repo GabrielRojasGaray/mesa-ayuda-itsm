@@ -159,6 +159,11 @@ async function findByRequesterAndId({
           ) AS resolvedAt,
 
           DATE_FORMAT(
+                ticket.confirmation_due_at,
+                '%Y-%m-%dT%H:%i:%s.%fZ'
+            ) AS confirmationDueAt,
+
+          DATE_FORMAT(
             ticket.closed_at,
             '%Y-%m-%dT%H:%i:%s.%fZ'
           ) AS closedAt
@@ -224,6 +229,8 @@ async function getPublicHistory(
         'status' AS eventType,
 
         CASE
+            WHEN ch.event_type = 'Cierre automatico'
+                THEN 'Sistema'
             WHEN ch.changed_by = t.requester_id
                 THEN 'Solicitante'
             ELSE 'Equipo TI'
@@ -236,7 +243,8 @@ async function getPublicHistory(
             WHEN ch.event_type IN (
                 'Resolucion',
                 'Confirmacion',
-                'Reapertura'
+                'Reapertura',
+                'Cierre automatico'
             )
                 THEN ch.observation
             ELSE NULL

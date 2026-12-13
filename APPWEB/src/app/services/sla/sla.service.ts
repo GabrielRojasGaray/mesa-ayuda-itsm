@@ -30,6 +30,7 @@ export interface SlaPolicySummary {
     timezone: string;
     status: 'Borrador' | 'Activa' | 'Archivada';
     createdAt: string;
+    confirmationDays: number;
 }
 
 export interface SlaPolicy {
@@ -40,6 +41,7 @@ export interface SlaPolicy {
     targets: SlaTarget[];
     schedule: SlaSchedule[];
     exceptions: SlaException[];
+    confirmationDays: number;
 }
 
 export interface SlaSaveResponse {
@@ -95,6 +97,16 @@ export class SlaService {
             policy: SlaPolicy;
         }>(
             `/api/sla/policies/${id}/`,
+            { headers: this.headers() }
+        );
+    }
+    updateConfirmationDays(
+        id: number,
+        confirmationDays: number
+    ): Observable<SlaSaveResponse> {
+        return this.http.put<SlaSaveResponse>(
+            `/api/sla/policies/${id}/confirmation/`,
+            { confirmationDays },
             { headers: this.headers() }
         );
     }

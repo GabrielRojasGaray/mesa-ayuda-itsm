@@ -313,10 +313,73 @@ async function deleteException(req, res, next) {
   }
 }
 
+async function updateConfirmationDays(req, res, next) {
+  const rawId = req.params.id;
+  const policyId = Number(rawId);
+
+  if (
+    typeof rawId !== 'string' ||
+    !/^[1-9]\d*$/.test(rawId) ||
+    !Number.isSafeInteger(policyId) ||
+    policyId > 4294967295
+  ) {
+    return res.status(400).json({
+      successful: false,
+      message: 'El identificador de configuración no es válido.',
+    });
+  }
+
+  const { confirmationDays } = req.body ?? {};
+
+  if (
+    !Number.isInteger(confirmationDays) ||
+    confirmationDays < 1 ||
+    confirmationDays > 30
+  ) {
+    return res.status(400).json({
+      successful: false,
+      message: 'El plazo debe ser de 1 a 30 días laborales.',
+    });
+  }
+
+  try {
+    const result = await policyModel.updateConfirmationDays({
+      policyId,
+      changedBy: req.user.id,
+      confirmationDays,
+    });
+
+    if (result === 'not_found') {
+      return res.status(404).json({
+        successful: false,
+        message: 'No se encontró la configuración SLA.',
+      });
+    }
+
+    if (result === 'not_editable') {
+      return res.status(409).json({
+        successful: false,
+        message: 'Solo se pueden modificar los borradores.',
+      });
+    }
+
+    return res.status(200).json({
+      successful: true,
+      message: result === 'unchanged'
+        ? 'El plazo ya estaba configurado.'
+        : 'Plazo de confirmación actualizado correctamente.',
+    });
+
+  } catch (error) {
+    return next(error);
+  }
+}
+
 module.exports = {
   getDetail,
   updateTargets,
   updateSchedule,
   saveException,
   deleteException,
+  updateConfirmationDays,
 };

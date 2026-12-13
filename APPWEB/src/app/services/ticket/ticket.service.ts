@@ -140,6 +140,7 @@ export interface TicketDetail extends TicketListItem {
 
   solution: string | null;
   resolvedAt: string | null;
+  confirmationDueAt: string | null;
   closedAt: string | null;
 
   slaResult: TicketSlaResult;
@@ -222,6 +223,7 @@ export interface RequestDetail extends RequestListItem {
   description: string;
   solution: string | null;
   resolvedAt: string | null;
+  confirmationDueAt: string | null;
   closedAt: string | null;
   history: RequestHistoryItem[];
 }

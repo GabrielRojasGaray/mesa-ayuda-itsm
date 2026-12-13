@@ -4,9 +4,14 @@ const db = require('../config/database');
 
 async function findById(policyId, executor = db) {
   const [policies] = await executor.execute(
-    `SELECT id, name, timezone, status
-     FROM sla_policies
-     WHERE id = ?`,
+    `SELECT
+      id,
+      name,
+      timezone,
+      status,
+      confirmation_days AS confirmationDays
+    FROM sla_policies
+    WHERE id = ?`,
     [policyId]
   );
 
@@ -434,10 +439,90 @@ async function deleteException({
   }
 }
 
+async function updateConfirmationDays({
+  policyId,
+  changedBy,
+  confirmationDays,
+}) {
+  const connection = await db.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const [policies] = await connection.execute(
+      `SELECT
+         id,
+         status,
+         confirmation_days AS confirmationDays
+       FROM sla_policies
+       WHERE id = ?
+       FOR UPDATE`,
+      [policyId]
+    );
+
+    if (policies.length === 0) {
+      await connection.rollback();
+      return 'not_found';
+    }
+
+    const policy = policies[0];
+
+    if (policy.status !== 'Borrador') {
+      await connection.rollback();
+      return 'not_editable';
+    }
+
+    if (policy.confirmationDays === confirmationDays) {
+      await connection.commit();
+      return 'unchanged';
+    }
+
+    await connection.execute(
+      `UPDATE sla_policies
+       SET confirmation_days = ?
+       WHERE id = ?`,
+      [confirmationDays, policyId]
+    );
+
+    await connection.execute(
+      `INSERT INTO sla_policy_changes (
+         policy_id,
+         changed_by,
+         section,
+         previous_values,
+         new_values
+       )
+       VALUES (?, ?, ?, ?, ?)`,
+      [
+        policyId,
+        changedBy,
+        'confirmation',
+        JSON.stringify({
+          confirmationDays: policy.confirmationDays,
+        }),
+        JSON.stringify({
+          confirmationDays,
+        }),
+      ]
+    );
+
+    await connection.commit();
+
+    return 'updated';
+
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
 module.exports = {
   findById,
   updateTargets,
   updateSchedule,
   saveException,
   deleteException,
+  updateConfirmationDays,
 };

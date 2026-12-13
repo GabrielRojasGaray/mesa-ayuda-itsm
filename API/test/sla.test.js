@@ -3,7 +3,14 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { calculateDeadline } = require('../server/services/sla');
+const {
+  calculateDeadline,
+  calculateConfirmationDueAt,
+} = require('../server/services/sla');
+
+const {
+  prepareReopening,
+} = require('../server/services/ticket_reopening');
 
 function createPolicy() {
   return {
@@ -214,4 +221,163 @@ test('SLA: prioridad Baja acumula doce horas laborales', () => {
     Date.parse(result),
     Date.parse('2026-11-24T11:00:00-03:00')
   );
+});
+
+test('calcula dos jornadas completas de confirmación', () => {
+  const policy = createPolicy();
+  policy.confirmationDays = 2;
+
+  const result = calculateConfirmationDueAt({
+    resolvedAt: new Date('2026-12-14T15:00:00Z'),
+    policy,
+  });
+
+  assert.equal(result, '2026-12-16 21:00:00.000');
+});
+
+test('respeta el horario de cierre del viernes', () => {
+  const policy = createPolicy();
+  policy.confirmationDays = 2;
+
+  const result = calculateConfirmationDueAt({
+    resolvedAt: new Date('2026-12-09T15:00:00Z'),
+    policy,
+  });
+
+  assert.equal(result, '2026-12-11 20:30:00.000');
+});
+
+test('excluye el fin de semana del plazo de confirmación', () => {
+  const policy = createPolicy();
+  policy.confirmationDays = 2;
+
+  const result = calculateConfirmationDueAt({
+    resolvedAt: new Date('2026-12-11T15:00:00Z'),
+    policy,
+  });
+
+  assert.equal(result, '2026-12-15 21:00:00.000');
+});
+
+test('excluye feriados del plazo de confirmación', () => {
+  const policy = createPolicy();
+  policy.confirmationDays = 2;
+
+  policy.exceptions.push({
+    date: '2026-12-14',
+    isWorkingDay: false,
+    opensAt: null,
+    closesAt: null,
+  });
+
+  const result = calculateConfirmationDueAt({
+    resolvedAt: new Date('2026-12-11T15:00:00Z'),
+    policy,
+  });
+
+  assert.equal(result, '2026-12-16 21:00:00.000');
+});
+
+test('respeta un plazo personalizado de tres días', () => {
+  const policy = createPolicy();
+  policy.confirmationDays = 3;
+
+  const result = calculateConfirmationDueAt({
+    resolvedAt: new Date('2026-12-13T15:00:00Z'),
+    policy,
+  });
+
+  assert.equal(result, '2026-12-16 21:00:00.000');
+});
+
+test('rechaza plazos de confirmación inválidos', () => {
+  for (const days of [0, -1, 31, 1.5, null, '2']) {
+    const policy = createPolicy();
+    policy.confirmationDays = days;
+
+    assert.throws(() => {
+      calculateConfirmationDueAt({
+        resolvedAt: new Date('2026-12-13T15:00:00Z'),
+        policy,
+      });
+    }, /Plazo de confirmación inválido/);
+  }
+});
+
+function createResolvedTicket() {
+  return {
+    slaPolicyId: 1,
+    technicalPriority: 'Alta',
+    slaPausedMs: 0,
+    slaStartedAt: '2026-12-07T12:00:00.000Z',
+    resolvedAt: '2026-12-07T14:00:00.000Z',
+    slaDueAt: '2026-12-07T16:00:00.000Z',
+  };
+}
+
+test('descuenta la espera laboral del solicitante', () => {
+  const policy = createPolicy();
+  policy.id = 1;
+
+  const result = prepareReopening({
+    ticket: createResolvedTicket(),
+    policy,
+    now: new Date('2026-12-08T13:00:00.000Z'),
+  });
+
+  assert.equal(result.pausedMs, 30600000);
+  assert.equal(result.dueAt, '2026-12-08 15:00:00.000');
+});
+
+test('conserva el vencimiento de un SLA incumplido', () => {
+  const policy = createPolicy();
+  policy.id = 1;
+
+  const ticket = createResolvedTicket();
+  ticket.resolvedAt = '2026-12-07T17:00:00.000Z';
+
+  const result = prepareReopening({
+    ticket,
+    policy,
+    now: new Date('2026-12-08T13:00:00.000Z'),
+  });
+
+  assert.equal(result.dueAt, '2026-12-07 16:00:00.000');
+});
+
+test('permite reabrir solicitudes sin SLA', () => {
+  const ticket = createResolvedTicket();
+
+  ticket.slaPolicyId = null;
+  ticket.slaStartedAt = null;
+  ticket.slaDueAt = null;
+
+  const result = prepareReopening({
+    ticket,
+    policy: null,
+  });
+
+  assert.equal(result.pausedMs, 0);
+  assert.equal(result.dueAt, null);
+});
+
+test('excluye feriados durante la pausa del SLA', () => {
+  const policy = createPolicy();
+  policy.id = 1;
+
+  policy.exceptions.push({
+    date: '2026-12-08',
+    isWorkingDay: false,
+    opensAt: null,
+    closesAt: null,
+  });
+
+  const result = prepareReopening({
+    ticket: createResolvedTicket(),
+    policy,
+    now: new Date('2026-12-09T13:00:00.000Z'),
+  });
+
+  assert.equal(result.pausedMs, 30600000);
+  assert.equal(result.dueAt, '2026-12-09 15:00:00.000');
 });

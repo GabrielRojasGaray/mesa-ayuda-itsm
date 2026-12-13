@@ -25,6 +25,7 @@ export class SlaSettingsPage {
   selectedPolicyId: number | null = null;
   policy: SlaPolicy | null = null;
   draftName = '';
+  confirmationDays: number | null = null;
 
   targets: {
     priority: TechnicalPriority;
@@ -221,6 +222,7 @@ export class SlaSettingsPage {
           }
 
           this.policy = response.policy;
+          this.confirmationDays = response.policy.confirmationDays;
           this.sortExceptions();
 
           this.targets = response.policy.targets.map(target => ({
@@ -280,6 +282,38 @@ export class SlaSettingsPage {
         },
         error: error => this.handleError(error),
       });
+  }
+
+  saveConfirmationDays(): void {
+    if (!this.canEdit || !this.policy) {
+      return;
+    }
+
+    this.clearMessages();
+
+    const days = this.confirmationDays;
+
+    if (
+      typeof days !== 'number' ||
+      !Number.isInteger(days) ||
+      days < 1 ||
+      days > 30
+    ) {
+      this.errorMessage =
+        'Ingresa un plazo de 1 a 30 días laborales.';
+      return;
+    }
+
+    this.save(
+      this.slaService.updateConfirmationDays(
+        this.policy.id,
+        days
+      ),
+      'Plazo de confirmación guardado.',
+      () => {
+        this.policy!.confirmationDays = days;
+      }
+    );
   }
 
   saveTargets(): void {

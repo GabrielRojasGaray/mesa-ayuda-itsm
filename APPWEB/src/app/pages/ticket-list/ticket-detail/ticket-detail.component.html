@@ -210,6 +210,14 @@
         <section *ngIf="t.solution" class="panel solution-panel">
 
           <h2>Solución registrada</h2>
+          <div *ngIf="
+              !isRequester &&
+              t.status === 'Resuelto' &&
+              t.confirmationDueAt
+            ">
+            <dt>Cierre automático programado · Santiago</dt>
+            <dd>{{ t.confirmationDueAt | slaDate }}</dd>
+          </div>
 
           <p class="description">
             {{ t.solution }}
@@ -234,6 +242,16 @@
         <section *ngIf="canRespondResolution" class="panel">
 
           <h2>¿Se solucionó tu problema?</h2>
+          <div *ngIf="t.confirmationDueAt" class="confirmation-notice">
+            <strong>Pendiente de tu confirmación</strong>
+
+            <p>
+              Si no solicitas una nueva revisión, esta solicitud
+              se cerrará automáticamente a partir del
+              <strong>{{ t.confirmationDueAt | slaDate }}</strong>,
+              hora de Santiago.
+            </p>
+          </div>
 
           <p>
             Revisa la solución registrada por el equipo TI.

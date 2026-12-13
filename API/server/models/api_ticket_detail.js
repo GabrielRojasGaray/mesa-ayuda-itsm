@@ -53,6 +53,11 @@ async function findById(ticketId) {
           ) AS resolvedAt,
 
           DATE_FORMAT(
+              t.confirmation_due_at,
+              '%Y-%m-%dT%H:%i:%s.%fZ'
+          ) AS confirmationDueAt,
+
+          DATE_FORMAT(
             t.closed_at,
             '%Y-%m-%dT%H:%i:%s.%fZ'
           ) AS closedAt,
@@ -275,7 +280,7 @@ async function getHistory(connection, ticketId) {
         SELECT
             'status' AS eventType,
             ch.id AS eventId,
-            actor.name AS changedBy,
+            COALESCE(actor.name, 'Sistema') AS changedBy,
 
             ch.previous_status AS previousStatus,
             ch.new_status AS newStatus,
@@ -294,7 +299,7 @@ async function getHistory(connection, ticketId) {
 
         FROM ticket_status_changes AS ch
 
-        INNER JOIN users AS actor
+        LEFT JOIN users AS actor
             ON actor.id = ch.changed_by
 
         WHERE ch.ticket_id = ?

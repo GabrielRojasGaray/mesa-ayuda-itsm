@@ -9,6 +9,7 @@ async function findAll() {
        name,
        timezone,
        status,
+       confirmation_days AS confirmationDays,
        created_at AS createdAt
      FROM sla_policies
      ORDER BY id DESC`
@@ -24,10 +25,10 @@ async function createDraft({ sourceId, name, createdBy }) {
         await connection.beginTransaction();
 
         const [sources] = await connection.execute(
-            `SELECT id, timezone
-       FROM sla_policies
-       WHERE id = ?
-       FOR UPDATE`,
+            `SELECT id, timezone, confirmation_days AS confirmationDays
+            FROM sla_policies
+            WHERE id = ?
+            FOR UPDATE`,
             [sourceId]
         );
 
@@ -38,13 +39,19 @@ async function createDraft({ sourceId, name, createdBy }) {
 
         const [result] = await connection.execute(
             `INSERT INTO sla_policies (
-         name,
-         timezone,
-         status,
-         created_by
-       )
-       VALUES (?, ?, 'Borrador', ?)`,
-            [name, sources[0].timezone, createdBy]
+                name,
+                timezone,
+                status,
+                confirmation_days,
+                created_by
+            )
+            VALUES (?, ?, 'Borrador', ?, ?)`,
+            [
+                name,
+                sources[0].timezone,
+                sources[0].confirmationDays,
+                createdBy,
+            ]
         );
 
         const policyId = result.insertId;

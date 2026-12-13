@@ -341,3 +341,25 @@ ion-segment-button {
     font-size: 15px;
   }
 }
+
+.confirmation-notice {
+  margin: 16px 0;
+  padding: 16px 18px;
+  background: #fff8e8;
+  border: 1px solid #f1deb0;
+  border-left: 4px solid #d89b22;
+  border-radius: 12px;
+  color: #805500;
+
+  strong {
+    color: #805500;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 8px 0 0;
+    color: #805500;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+}

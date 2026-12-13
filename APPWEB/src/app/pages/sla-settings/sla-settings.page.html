@@ -106,6 +106,36 @@
           Guardar plazos
         </ion-button>
       </form>
+      <form #confirmationForm="ngForm" (ngSubmit)="saveConfirmationDays()" class="settings-section">
+
+        <h2>Cierre automático de solicitudes</h2>
+
+        <p>
+          Define el plazo disponible para que el solicitante
+          confirme la solución o solicite una nueva revisión.
+        </p>
+
+        <ion-item>
+          <ion-input name="confirmationDays" label="Días laborales para confirmar" labelPlacement="stacked"
+            type="number" inputmode="numeric" [min]="1" [max]="30" [step]="1" required [disabled]="!canEdit"
+            [(ngModel)]="confirmationDays"></ion-input>
+        </ion-item>
+
+        <p>
+          El plazo comienza el día laboral siguiente a la
+          resolución y considera el horario semanal y las
+          excepciones del calendario.
+        </p>
+
+        <ion-button type="submit" expand="block" [disabled]="
+            !canEdit ||
+            confirmationForm.invalid ||
+            confirmationDays === policy?.confirmationDays
+          ">
+          Guardar plazo de confirmación
+        </ion-button>
+
+      </form>
 
       <form #scheduleForm="ngForm" (ngSubmit)="saveSchedule()" class="settings-section">
         <h2>Horario semanal</h2>
