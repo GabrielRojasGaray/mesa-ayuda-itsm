@@ -9,6 +9,7 @@ const detailCtrl = require('../controllers/ticket_detail_controller');
 const assigneesCtrl = require('../controllers/ticket_assignees_controller');
 const statusCtrl = require('../controllers/ticket_status_controller');
 const requestCtrl = require('../controllers/ticket_request_controller');
+const resolutionCtrl = require('../controllers/ticket_resolution_controller');
 
 const md_auth = require('../authenticated/authenticated');
 const { allowRoles } = require('../authenticated/authorized');
@@ -24,5 +25,6 @@ module.exports = (app) => {
   app.patch('/api/ticket/:id/assignment/', md_auth.auth, allowRoles('administrador'), assignmentCtrl.assign);
   app.patch('/api/ticket/:id/status/', md_auth.auth, allowRoles('analista', 'administrador'), statusCtrl.changeStatus);
   app.get('/api/ticket/:id/', md_auth.auth, allowRoles('analista', 'administrador'), detailCtrl.getDetail);
+  app.patch('/api/ticket/requests/:id/confirm/', md_auth.auth, allowRoles('usuario'), resolutionCtrl.confirm);
 
 };

@@ -103,7 +103,9 @@ async function changeStatus({
             await connection.execute(
                 `UPDATE tickets
          SET status = ?,
-             closed_at = ?
+             closed_at = ?,
+             closure_type = 'Administrador',
+             confirmation_due_at = NULL
          WHERE id = ?`,
                 [
                     newStatus,
@@ -114,21 +116,29 @@ async function changeStatus({
         }
 
         // Registrar historial de cambios.
+        const eventTypes = {
+            'En Proceso': 'Inicio',
+            'Resuelto': 'Resolucion',
+            'Cerrado': 'Cierre administrativo',
+        };
+
         await connection.execute(
             `INSERT INTO ticket_status_changes (
-          ticket_id,
-          changed_by,
-          previous_status,
-          new_status,
-          observation,
-          created_at
-       )
-       VALUES (?, ?, ?, ?, ?, ?)`,
+        ticket_id,
+        changed_by,
+        previous_status,
+        new_status,
+        event_type,
+        observation,
+        created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?)`,
             [
                 ticketId,
                 user.id,
                 ticket.status,
                 newStatus,
+                eventTypes[newStatus],
                 observation,
                 now,
             ]

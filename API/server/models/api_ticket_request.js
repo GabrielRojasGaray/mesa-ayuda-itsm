@@ -223,15 +223,23 @@ async function getPublicHistory(
         ch.id AS eventId,
         'status' AS eventType,
 
-        'Equipo TI' AS changedBy,
+        CASE
+            WHEN ch.changed_by = t.requester_id
+                THEN 'Solicitante'
+            ELSE 'Equipo TI'
+        END AS changedBy,
 
         ch.previous_status AS previousStatus,
         ch.new_status AS newStatus,
 
         CASE
-          WHEN ch.new_status = 'Resuelto'
-            THEN ch.observation
-          ELSE NULL
+            WHEN ch.event_type IN (
+                'Resolucion',
+                'Confirmacion',
+                'Reapertura'
+            )
+                THEN ch.observation
+            ELSE NULL
         END AS observation,
 
         DATE_FORMAT(
