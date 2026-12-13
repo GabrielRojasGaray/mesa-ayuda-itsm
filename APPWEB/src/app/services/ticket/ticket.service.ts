@@ -233,6 +233,34 @@ export interface RequestDetailResponse {
   ticket: RequestDetail;
 }
 
+export type CommentVisibility = 'Publico' | 'Interno';
+
+export interface TicketComment {
+  id: string;
+  authorName: string;
+  visibility: CommentVisibility;
+  message: string;
+  isOwn: boolean;
+  createdAt: string;
+}
+
+export interface TicketCommentsResponse {
+  successful: boolean;
+  canComment: boolean;
+  canCreateInternal: boolean;
+  comments: TicketComment[];
+}
+
+export interface CreateCommentResponse {
+  successful: boolean;
+  message: string;
+  comment: {
+    id: string;
+    ticketId: number;
+    visibility: CommentVisibility;
+  };
+}
+
 /* ==========================================
    SERVICIO
 ========================================== */
@@ -401,6 +429,40 @@ export class TicketService {
       {
         assignedTo,
         technicalPriority,
+      },
+      {
+        headers: this.authorizationHeaders(),
+      }
+    );
+  }
+
+  /* ==========================================
+   COMENTARIOS
+========================================== */
+
+  getComments(
+    ticketId: number
+  ): Observable<TicketCommentsResponse> {
+
+    return this.http.get<TicketCommentsResponse>(
+      `/api/ticket/${ticketId}/comments/`,
+      {
+        headers: this.authorizationHeaders(),
+      }
+    );
+  }
+
+  createComment(
+    ticketId: number,
+    message: string,
+    visibility: CommentVisibility
+  ): Observable<CreateCommentResponse> {
+
+    return this.http.post<CreateCommentResponse>(
+      `/api/ticket/${ticketId}/comments/`,
+      {
+        message,
+        visibility,
       },
       {
         headers: this.authorizationHeaders(),

@@ -15,13 +15,17 @@ import {
 import {
   Observable,
   Subject,
+  Subscription,
   finalize,
+  interval,
   takeUntil,
 } from 'rxjs';
 
 import {
   TechnicalPriority,
   TicketAssignee,
+  TicketComment,
+  CommentVisibility,
   TicketDetail,
   TicketHistoryItem,
   TicketService,
@@ -42,7 +46,7 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   @Input() ticketId!: number;
   ticket: TicketDetail | null = null;
   assignees: TicketAssignee[] = [];
-  selectedTab: 'detail' | 'management' | 'history' = 'detail';
+  selectedTab: 'detail' | 'management' | 'comments' | 'history' = 'detail';
   selectedPriority: TechnicalPriority | null = null;
   selectedAssignee: number | null = null;
   solution = '';
@@ -59,10 +63,24 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   isSaving = false;
   showReopenForm = false;
   reopenReason = '';
+  comments: TicketComment[] = [];
+  commentVisibility: CommentVisibility = 'Publico';
+  commentDrafts: Record<CommentVisibility, string> = {
+    Publico: '',
+    Interno: '',
+  };
+  canComment = false;
+  canCreateInternal = false;
+  isLoadingComments = false;
+  isSendingComment = false;
+  commentsLoaded = false;
+  commentsError = '';
+  commentSuccess = '';
+  private commentsTimer?: Subscription;
+  private commentsRequest?: Subscription;
   errorMessage = '';
   assigneesError = '';
   successMessage = '';
-
   private destroyed$ = new Subject<void>();
 
   constructor(
@@ -80,10 +98,10 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.stopCommentsRefresh();
     this.destroyed$.next();
     this.destroyed$.complete();
   }
-
   /* ==========================================
      PERMISOS
   ========================================== */
@@ -152,6 +170,17 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
 
   get isRequester(): boolean {
     return this.authService.getUser()?.role === 'usuario';
+  }
+
+  get canViewComments(): boolean {
+    return (
+      !!this.ticket &&
+      (
+        this.isRequester ||
+        this.isAdministrator ||
+        this.isResponsible
+      )
+    );
   }
 
   get canRespondResolution(): boolean {
@@ -583,6 +612,239 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   }
 
   /* ==========================================
+   COMENTARIOS
+========================================== */
+
+  onTabChange(value: unknown): void {
+
+    this.stopCommentsRefresh();
+
+    if (value !== 'comments') {
+      return;
+    }
+
+    if (!this.canViewComments) {
+      this.selectedTab = 'detail';
+      return;
+    }
+
+    this.commentSuccess = '';
+    this.commentsLoaded = false;
+    this.comments = [];
+    this.canComment = false;
+    this.canCreateInternal = false;
+
+    this.loadComments();
+
+    this.commentsTimer = interval(15000)
+      .pipe(takeUntil(this.destroyed$))
+      .subscribe(() => {
+        if (
+          this.selectedTab === 'comments' &&
+          !this.isSendingComment &&
+          !this.isLoadingComments
+        ) {
+          this.loadComments(true);
+        }
+      });
+  }
+
+  private stopCommentsRefresh(): void {
+    this.commentsTimer?.unsubscribe();
+    this.commentsRequest?.unsubscribe();
+
+    this.commentsTimer = undefined;
+    this.commentsRequest = undefined;
+  }
+
+  loadComments(silent = false): void {
+
+    if (
+      !this.canViewComments ||
+      this.isLoadingComments ||
+      this.isSendingComment
+    ) {
+      return;
+    }
+
+    this.isLoadingComments = true;
+
+    if (!silent) {
+      this.commentsError = '';
+    }
+
+    this.commentsRequest = this.ticketService
+      .getComments(this.ticketId)
+      .pipe(
+        takeUntil(this.destroyed$),
+        finalize(() => {
+          this.isLoadingComments = false;
+        })
+      )
+      .subscribe({
+        next: response => {
+
+          if (!response.successful) {
+            this.commentsError =
+              'No se pudieron cargar los comentarios.';
+            return;
+          }
+
+          this.comments = response.comments;
+          this.canComment = response.canComment;
+          this.canCreateInternal = response.canCreateInternal;
+          this.commentsLoaded = true;
+          this.commentsError = '';
+
+          if (!this.canCreateInternal) {
+            this.commentVisibility = 'Publico';
+          }
+        },
+
+        error: (error: unknown) => {
+          this.handleCommentsError(error);
+        },
+      });
+  }
+
+  changeCommentVisibility(value: unknown): void {
+
+    if (
+      this.isSendingComment ||
+      !this.canCreateInternal
+    ) {
+      return;
+    }
+
+    if (value !== 'Publico' && value !== 'Interno') {
+      return;
+    }
+
+    this.commentVisibility = value;
+    this.commentSuccess = '';
+    this.commentsError = '';
+  }
+
+  sendComment(): void {
+
+    if (
+      !this.canComment ||
+      this.isSendingComment ||
+      this.isLoadingComments
+    ) {
+      return;
+    }
+
+    const visibility = this.commentVisibility;
+
+    const message =
+      this.commentDrafts[visibility].trim();
+
+    if (!message || message.length > 5000) {
+      this.commentsError =
+        'Ingresa un comentario de hasta 5000 caracteres.';
+      return;
+    }
+
+    if (
+      visibility === 'Interno' &&
+      !this.canCreateInternal
+    ) {
+      return;
+    }
+
+    this.isSendingComment = true;
+    this.commentsError = '';
+    this.commentSuccess = '';
+
+    this.ticketService.createComment(
+      this.ticketId,
+      message,
+      visibility
+    )
+      .pipe(
+        takeUntil(this.destroyed$),
+        finalize(() => {
+          this.isSendingComment = false;
+        })
+      )
+      .subscribe({
+        next: response => {
+
+          this.isSendingComment = false;
+
+          if (!response.successful) {
+            this.commentsError =
+              'No se pudo publicar el comentario.';
+            return;
+          }
+
+          this.commentDrafts[visibility] = '';
+          this.commentSuccess = response.message;
+
+          this.loadComments(true);
+        },
+
+        error: (error: unknown) => {
+          this.isSendingComment = false;
+          this.handleCommentsError(error);
+
+          if (
+            error instanceof HttpErrorResponse &&
+            error.status === 409
+          ) {
+            this.loadComments(true);
+          }
+        },
+      });
+  }
+
+  private handleCommentsError(error: unknown): void {
+
+    if (this.handleUnauthorized(error)) {
+      return;
+    }
+
+    if (error instanceof HttpErrorResponse) {
+
+      if (error.status === 403 || error.status === 404) {
+        this.comments = [];
+        this.canComment = false;
+        this.canCreateInternal = false;
+        this.commentsLoaded = false;
+
+        this.commentDrafts = {
+          Publico: '',
+          Interno: '',
+        };
+
+        this.stopCommentsRefresh();
+
+        this.commentsError =
+          'No tienes acceso a esta conversación.';
+        return;
+      }
+
+      if (error.status === 400 || error.status === 409) {
+        this.commentsError =
+          error.error?.message ||
+          'No se pudo realizar la operación.';
+        return;
+      }
+    }
+
+    this.commentsError =
+      'No se pudo actualizar la conversación. Inténtalo nuevamente.';
+  }
+
+  trackComment(
+    _index: number,
+    comment: TicketComment
+  ): string {
+    return comment.id;
+  }
+
+  /* ==========================================
      HISTORIAL
   ========================================== */
 
@@ -652,7 +914,7 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   }
 
   close(): void {
-    if (!this.isSaving) {
+    if (!this.isSaving && !this.isSendingComment) {
       void this.modalController.dismiss();
     }
   }

@@ -363,3 +363,167 @@ ion-segment-button {
     line-height: 1.6;
   }
 }
+.comments-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+
+  h2 {
+    margin: 0;
+  }
+
+  ion-button {
+    margin: 0;
+    flex-shrink: 0;
+  }
+}
+
+.comment-selector {
+  margin: 20px 0 16px;
+  background: #f2f5f9;
+  border-radius: 10px;
+
+  ion-segment-button {
+    min-width: 0;
+    font-size: 13px;
+    text-transform: none;
+  }
+}
+
+.comment-editor {
+  margin: 16px 0;
+}
+
+.internal-editor {
+  ion-textarea {
+    --background: #fffaf0;
+    --border-color: #e5c477;
+  }
+}
+
+.internal-notice {
+  margin: 16px 0;
+  padding: 14px 16px;
+  background: #fff8e8;
+  border: 1px solid #f1deb0;
+  border-left: 4px solid #d89b22;
+  border-radius: 12px;
+
+  strong {
+    color: #805500;
+    font-size: 14px;
+  }
+
+  p {
+    margin: 6px 0 0;
+    color: #805500;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}
+
+.comments-readonly {
+  margin-top: 18px;
+  padding: 14px 16px;
+  background: #f2f5f9;
+  border-radius: 10px;
+  color: #52657d;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.comment-card {
+  padding: 20px;
+  background: #f8fafc;
+  border: 1px solid #dce5ef;
+  border-left: 4px solid #91a5bb;
+  border-radius: 12px;
+}
+
+.comment-card.own-comment {
+  background: #f0f7fc;
+  border-color: #c8deef;
+  border-left-color: #1b6b99;
+}
+
+.comment-card.internal-comment {
+  background: #fffaf0;
+  border-color: #f1deb0;
+  border-left-color: #d89b22;
+}
+
+.comment-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.comment-author {
+  color: #293d55;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+
+  span {
+    color: #1b6b99;
+    font-size: 13px;
+  }
+}
+
+.comment-date {
+  color: #647895;
+  font-size: 12px;
+}
+
+.internal-badge {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 5px 10px;
+  background: #ffedc2;
+  border-radius: 20px;
+  color: #805500;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.comment-card .comment-message {
+  margin: 14px 0 0;
+  color: #354b65;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  ion-toolbar.segment-toolbar ion-segment-button {
+    min-width: 0;
+    --padding-start: 3px;
+    --padding-end: 3px;
+    font-size: 11px;
+  }
+
+  .comment-card {
+    padding: 15px;
+  }
+
+  .comment-header {
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .comment-selector ion-segment-button {
+    font-size: 12px;
+  }
+}

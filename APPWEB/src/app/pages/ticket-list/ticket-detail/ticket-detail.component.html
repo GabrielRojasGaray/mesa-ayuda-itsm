@@ -8,7 +8,7 @@
 
     <ion-buttons slot="end">
 
-      <ion-button [disabled]="isSaving" (click)="close()">
+      <ion-button [disabled]="isSaving || isSendingComment" (click)="close()">
 
         Cerrar
 
@@ -20,7 +20,8 @@
 
   <ion-toolbar class="segment-toolbar">
 
-    <ion-segment [(ngModel)]="selectedTab" [disabled]="isSaving">
+    <ion-segment [(ngModel)]="selectedTab" [disabled]="isSaving || isSendingComment"
+      (ionChange)="onTabChange($event.detail.value)">
 
       <ion-segment-button value="detail">
         <ion-label>Detalle</ion-label>
@@ -28,6 +29,10 @@
 
       <ion-segment-button *ngIf="!isRequester" value="management">
         <ion-label>Gestión</ion-label>
+      </ion-segment-button>
+
+      <ion-segment-button *ngIf="canViewComments" value="comments">
+        <ion-label>Comentarios</ion-label>
       </ion-segment-button>
 
       <ion-segment-button value="history">
@@ -498,6 +503,145 @@
         <p *ngIf="isSaving" role="status">
           Guardando cambios...
         </p>
+
+      </ng-container>
+
+      <!-- =====================================
+           COMENTARIOS
+      ====================================== -->
+
+      <ng-container *ngIf="selectedTab === 'comments' && canViewComments">
+
+        <section class="panel">
+
+          <div class="comments-heading">
+
+            <h2>Conversación</h2>
+
+            <ion-button fill="outline" size="small" [disabled]="isLoadingComments || isSendingComment"
+              (click)="loadComments()">
+              Actualizar
+            </ion-button>
+
+          </div>
+
+          <p>
+            Los mensajes se muestran desde el más reciente.
+          </p>
+
+          <p *ngIf="commentsError" class="error-message" role="alert">
+            {{ commentsError }}
+          </p>
+
+          <p *ngIf="commentSuccess" class="success-message" role="status">
+            {{ commentSuccess }}
+          </p>
+
+          <div *ngIf="isLoadingComments && !commentsLoaded" class="loading" role="status">
+            <ion-spinner name="crescent"></ion-spinner>
+            <span>Cargando comentarios...</span>
+          </div>
+
+          <ng-container *ngIf="canComment">
+
+            <ion-segment *ngIf="canCreateInternal" class="comment-selector" [value]="commentVisibility"
+              [disabled]="isSendingComment" (ionChange)="changeCommentVisibility($event.detail.value)">
+
+              <ion-segment-button value="Publico">
+                <ion-label>Comentario público</ion-label>
+              </ion-segment-button>
+
+              <ion-segment-button value="Interno">
+                <ion-label>Nota interna</ion-label>
+              </ion-segment-button>
+
+            </ion-segment>
+
+            <div *ngIf="commentVisibility === 'Interno'" class="internal-notice">
+              <strong>Uso exclusivo del equipo TI</strong>
+
+              <p>
+                Esta nota no será visible para el solicitante.
+              </p>
+            </div>
+
+            <div class="comment-editor" [class.internal-editor]="commentVisibility === 'Interno'">
+
+              <ion-textarea [label]="commentVisibility === 'Interno'
+                  ? 'Nota interna'
+                  : 'Comentario'" labelPlacement="stacked" [placeholder]="commentVisibility === 'Interno'
+                  ? 'Registra una observación técnica...'
+                  : 'Escribe un comentario...'" [(ngModel)]="commentDrafts[commentVisibility]" [autoGrow]="true"
+                [rows]="4" [maxlength]="5000" [counter]="true" [disabled]="isSendingComment"></ion-textarea>
+
+            </div>
+
+            <ion-button expand="block" [color]="commentVisibility === 'Interno'
+                ? 'warning'
+                : 'primary'" [disabled]="
+                isSendingComment ||
+                isLoadingComments ||
+                !commentDrafts[commentVisibility].trim()
+              " (click)="sendComment()">
+
+              <ion-spinner *ngIf="isSendingComment" name="crescent"></ion-spinner>
+
+              <span *ngIf="!isSendingComment">
+                {{
+                commentVisibility === 'Interno'
+                ? 'Registrar nota interna'
+                : 'Enviar comentario'
+                }}
+              </span>
+
+            </ion-button>
+
+          </ng-container>
+
+          <p *ngIf="commentsLoaded && !canComment" class="comments-readonly">
+            Esta solicitud se encuentra resuelta o cerrada.
+            La conversación está disponible solo para consulta.
+          </p>
+
+        </section>
+
+        <section *ngIf="commentsLoaded" class="panel">
+
+          <h2>Mensajes ({{ comments.length }})</h2>
+
+          <p *ngIf="comments.length === 0">
+            Esta solicitud todavía no tiene comentarios visibles.
+          </p>
+
+          <div class="comments-list">
+
+            <article *ngFor="let comment of comments; trackBy: trackComment" class="comment-card"
+              [class.own-comment]="comment.isOwn" [class.internal-comment]="comment.visibility === 'Interno'">
+
+              <div class="comment-header">
+
+                <strong class="comment-author">
+                  {{ comment.authorName }}
+                  <span *ngIf="comment.isOwn">(Tú)</span>
+                </strong>
+
+                <span class="comment-date">
+                  {{ comment.createdAt | slaDate }}
+                </span>
+
+              </div>
+
+              <span *ngIf="comment.visibility === 'Interno'" class="internal-badge">
+                Nota interna · Solo TI
+              </span>
+
+              <p class="comment-message">{{ comment.message }}</p>
+
+            </article>
+
+          </div>
+
+        </section>
 
       </ng-container>
 

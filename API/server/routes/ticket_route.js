@@ -10,6 +10,7 @@ const assigneesCtrl = require('../controllers/ticket_assignees_controller');
 const statusCtrl = require('../controllers/ticket_status_controller');
 const requestCtrl = require('../controllers/ticket_request_controller');
 const resolutionCtrl = require('../controllers/ticket_resolution_controller');
+const commentCtrl = require('../controllers/ticket_comment_controller');
 
 const md_auth = require('../authenticated/authenticated');
 const { allowRoles } = require('../authenticated/authorized');
@@ -27,5 +28,7 @@ module.exports = (app) => {
   app.get('/api/ticket/:id/', md_auth.auth, allowRoles('analista', 'administrador'), detailCtrl.getDetail);
   app.patch('/api/ticket/requests/:id/confirm/', md_auth.auth, allowRoles('usuario'), resolutionCtrl.confirm);
   app.patch('/api/ticket/requests/:id/reopen/', md_auth.auth, allowRoles('usuario'), resolutionCtrl.reopen);
+  app.get('/api/ticket/:id/comments/', md_auth.auth, allowRoles('usuario', 'analista', 'administrador'), commentCtrl.list);
+  app.post('/api/ticket/:id/comments/', md_auth.auth, allowRoles('usuario', 'analista', 'administrador'), commentCtrl.create);
 
 };
