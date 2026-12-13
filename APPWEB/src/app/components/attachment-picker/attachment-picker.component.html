@@ -1,0 +1,82 @@
+<section class="attachment-picker" [class.internal]="internal">
+
+    <div class="attachment-heading">
+
+        <div>
+            <h3>
+                {{ internal ? 'Archivos internos' : 'Archivos adjuntos' }}
+            </h3>
+
+            <p>
+                Opcional · JPG, PNG, WEBP o PDF.
+            </p>
+        </div>
+
+        <span class="attachment-counter">
+            {{ files.length }} / {{ maxFiles }}
+        </span>
+
+    </div>
+
+    <input #fileInput type="file" hidden multiple [accept]="acceptedTypes"
+        [disabled]="disabled || files.length >= maxFiles" (change)="selectFiles($event)" />
+
+    <button type="button" class="attachment-selector" [disabled]="disabled || files.length >= maxFiles"
+        (click)="fileInput.click()">
+
+        <span class="attachment-icon" aria-hidden="true">
+            +
+        </span>
+
+        <span class="selector-text">
+
+            <strong>
+                {{
+                files.length >= maxFiles
+                ? 'Límite de archivos alcanzado'
+                : 'Seleccionar archivos'
+                }}
+            </strong>
+
+            <small>
+                Hasta 5 archivos de 5 MB cada uno.
+            </small>
+
+        </span>
+
+    </button>
+
+    <p *ngIf="internal" class="internal-message">
+        Estos archivos solo estarán disponibles para el equipo TI autorizado.
+    </p>
+
+    <p *ngIf="errorMessage" class="attachment-error" role="alert">
+        {{ errorMessage }}
+    </p>
+
+    <div *ngIf="files.length > 0" class="selected-files">
+
+        <div *ngFor="let file of files; let i = index; trackBy: trackFile" class="selected-file">
+
+            <span class="file-extension" [class.pdf]="getExtension(file) === 'PDF'">
+                {{ getExtension(file) }}
+            </span>
+
+            <div class="file-information">
+
+                <strong>{{ file.name }}</strong>
+
+                <small>{{ formatSize(file.size) }}</small>
+
+            </div>
+
+            <button type="button" class="remove-file" [disabled]="disabled"
+                [attr.aria-label]="'Quitar archivo ' + file.name" (click)="removeFile(i)">
+                Quitar
+            </button>
+
+        </div>
+
+    </div>
+
+</section>

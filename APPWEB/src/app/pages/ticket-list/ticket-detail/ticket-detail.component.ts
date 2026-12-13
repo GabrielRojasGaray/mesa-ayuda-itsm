@@ -24,6 +24,7 @@ import {
 import {
   TechnicalPriority,
   TicketAssignee,
+  TicketAttachment,
   TicketComment,
   CommentVisibility,
   TicketDetail,
@@ -78,6 +79,18 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   commentSuccess = '';
   private commentsTimer?: Subscription;
   private commentsRequest?: Subscription;
+  ticketAttachments: TicketAttachment[] = [];
+
+  commentAttachments: Record<string, TicketAttachment[]> = {};
+
+  commentFiles: Record<CommentVisibility, File[]> = {
+    Publico: [],
+    Interno: [],
+  };
+
+  attachmentsError = '';
+
+  private attachmentsRequest?: Subscription;
   errorMessage = '';
   assigneesError = '';
   successMessage = '';
@@ -99,6 +112,7 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopCommentsRefresh();
+    this.clearAttachments();
     this.destroyed$.next();
     this.destroyed$.complete();
   }
@@ -202,6 +216,12 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
 
     this.isLoading = true;
     this.ticket = null;
+    this.attachmentsRequest?.unsubscribe();
+    this.ticketAttachments = [];
+    this.commentAttachments = {};
+    this.attachmentsError = '';
+
+
     this.ticketService.getDetail(this.ticketId)
       .pipe(
         takeUntil(this.destroyed$),
@@ -217,11 +237,10 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
           }
 
           this.ticket = response.ticket;
-          this.selectedPriority =
-            response.ticket.technicalPriority;
+          this.selectedPriority = response.ticket.technicalPriority;
 
-          this.selectedAssignee =
-            response.ticket.assignedTo;
+          this.selectedAssignee = response.ticket.assignedTo;
+          this.loadAttachments();
         },
 
         error: (error: unknown) => {
@@ -657,6 +676,106 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
     this.commentsRequest = undefined;
   }
 
+  /* Obtener archivos adjuntos */
+
+  private loadAttachments(): void {
+
+    if (!this.canViewComments) {
+      this.clearAttachments();
+      return;
+    }
+
+    this.attachmentsRequest?.unsubscribe();
+
+    this.attachmentsError = '';
+
+    this.attachmentsRequest = this.ticketService
+      .getAttachments(this.ticketId)
+      .pipe(
+        takeUntil(this.destroyed$)
+      )
+      .subscribe({
+        next: response => {
+
+          if (
+            !response.successful ||
+            !Array.isArray(response.attachments)
+          ) {
+            this.ticketAttachments = [];
+            this.commentAttachments = {};
+
+            this.attachmentsError =
+              'No se pudieron obtener los archivos adjuntos.';
+            return;
+          }
+
+          const ticketFiles: TicketAttachment[] = [];
+
+          const commentFiles:
+            Record<string, TicketAttachment[]> = {};
+
+          for (const file of response.attachments) {
+
+            if (file.commentId === null) {
+              ticketFiles.push(file);
+              continue;
+            }
+
+            if (!commentFiles[file.commentId]) {
+              commentFiles[file.commentId] = [];
+            }
+
+            commentFiles[file.commentId].push(file);
+          }
+
+          this.ticketAttachments = ticketFiles;
+          this.commentAttachments = commentFiles;
+        },
+
+        error: (error: unknown) => {
+
+          this.ticketAttachments = [];
+          this.commentAttachments = {};
+
+          if (this.handleUnauthorized(error)) {
+            return;
+          }
+
+          if (
+            error instanceof HttpErrorResponse &&
+            (error.status === 403 || error.status === 404)
+          ) {
+            this.clearAttachments();
+            this.attachmentsError =
+              'Los archivos no están disponibles.';
+            return;
+          }
+
+          this.attachmentsError =
+            'No se pudieron cargar los archivos adjuntos.';
+        },
+      });
+  }
+
+  /* Limpiar archivos adjuntos */
+
+  private clearAttachments(): void {
+
+    this.attachmentsRequest?.unsubscribe();
+
+    this.attachmentsRequest = undefined;
+
+    this.ticketAttachments = [];
+    this.commentAttachments = {};
+
+    this.commentFiles = {
+      Publico: [],
+      Interno: [],
+    };
+
+    this.attachmentsError = '';
+  }
+
   loadComments(silent = false): void {
 
     if (
@@ -698,7 +817,10 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
 
           if (!this.canCreateInternal) {
             this.commentVisibility = 'Publico';
+            this.commentFiles.Interno = [];
           }
+
+          this.loadAttachments();
         },
 
         error: (error: unknown) => {
@@ -760,7 +882,8 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
     this.ticketService.createComment(
       this.ticketId,
       message,
-      visibility
+      visibility,
+      this.commentFiles[visibility]
     )
       .pipe(
         takeUntil(this.destroyed$),
@@ -780,6 +903,7 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
           }
 
           this.commentDrafts[visibility] = '';
+          this.commentFiles[visibility] = [];
           this.commentSuccess = response.message;
 
           this.loadComments(true);
@@ -817,7 +941,7 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
           Publico: '',
           Interno: '',
         };
-
+        this.clearAttachments();
         this.stopCommentsRefresh();
 
         this.commentsError =

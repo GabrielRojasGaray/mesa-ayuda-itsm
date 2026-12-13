@@ -1,0 +1,272 @@
+:host {
+    display: block;
+    width: 100%;
+}
+
+.attachment-list {
+    margin-top: 18px;
+}
+
+.attachment-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+
+    h3 {
+        margin: 0;
+        color: #176da1;
+        font-size: 15px;
+        font-weight: 700;
+    }
+}
+
+.attachment-counter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 25px;
+    height: 25px;
+    padding: 0 8px;
+    border-radius: 20px;
+    background: #eaf3f9;
+    color: #176da1;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.attachment-items {
+    display: grid;
+    gap: 10px;
+}
+
+.attachment-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    border: 1px solid #dce5ef;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.file-information {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    gap: 12px;
+    min-width: 0;
+}
+
+.file-extension {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-width: 50px;
+    height: 42px;
+    padding: 0 8px;
+    border-radius: 9px;
+    background: #e4f0f8;
+    color: #176da1;
+    font-size: 11px;
+    font-weight: 700;
+
+    &.pdf {
+        background: #fcecec;
+        color: #b42318;
+    }
+}
+
+.file-description {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+
+    strong {
+        overflow-wrap: anywhere;
+        color: #293e58;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.5;
+    }
+
+    small {
+        color: #657895;
+        font-size: 12px;
+    }
+}
+
+.file-actions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 8px;
+
+    ion-spinner {
+        width: 20px;
+        height: 20px;
+        color: #176da1;
+    }
+}
+
+.preview-button,
+.download-button,
+.close-preview {
+    min-height: 36px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background 0.2s ease,
+        color 0.2s ease;
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+
+    &:focus-visible {
+        outline: 3px solid #91c5e5;
+        outline-offset: 2px;
+    }
+}
+
+.preview-button {
+    border: 1px solid #b4cde0;
+    background: #fff;
+    color: #176da1;
+
+    &:hover:not(:disabled) {
+        background: #eaf3f9;
+    }
+}
+
+.download-button {
+    border: 1px solid #176da1;
+    background: #176da1;
+    color: #fff;
+
+    &:hover:not(:disabled) {
+        background: #125985;
+    }
+}
+
+.attachment-error {
+    margin: 12px 0 0;
+    padding: 12px 14px;
+    border: 1px solid #f2c4c4;
+    border-radius: 10px;
+    background: #fff5f5;
+    color: #b42318;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.image-preview {
+    margin-top: 16px;
+    overflow: hidden;
+    border: 1px solid #dce5ef;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.preview-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #dce5ef;
+    background: #f8fafc;
+
+    strong {
+        overflow-wrap: anywhere;
+        color: #293e58;
+        font-size: 13px;
+        font-weight: 600;
+    }
+}
+
+.close-preview {
+    flex-shrink: 0;
+    border: 1px solid #dce5ef;
+    background: #fff;
+    color: #176da1;
+
+    &:hover {
+        background: #eaf3f9;
+    }
+}
+
+.preview-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 120px;
+    padding: 16px;
+    background: #f3f6f9;
+
+    img {
+        display: block;
+        max-width: 100%;
+        max-height: 500px;
+        height: auto;
+        object-fit: contain;
+        border-radius: 6px;
+    }
+}
+
+.internal {
+
+    .attachment-heading h3 {
+        color: #875300;
+    }
+
+    .attachment-counter {
+        background: #ffedbf;
+        color: #875300;
+    }
+
+    .attachment-item {
+        border-color: #f0d89b;
+        background: #fffaf0;
+    }
+
+    .file-extension:not(.pdf) {
+        background: #ffedbf;
+        color: #875300;
+    }
+}
+
+@media (max-width: 576px) {
+
+    .attachment-item {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 12px;
+    }
+
+    .file-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+    }
+
+    .preview-button,
+    .download-button {
+        flex: 1;
+    }
+
+    .preview-content {
+        padding: 10px;
+
+        img {
+            max-height: 350px;
+        }
+    }
+}

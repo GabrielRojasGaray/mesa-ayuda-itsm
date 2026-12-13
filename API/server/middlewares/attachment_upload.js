@@ -7,6 +7,7 @@ const MAX_FILES = 5;
 
 const upload = multer({
     storage: multer.memoryStorage(),
+    defParamCharset: 'utf8',
 
     limits: {
         fileSize: MAX_FILE_SIZE,

@@ -235,6 +235,23 @@ export interface RequestDetailResponse {
 
 export type CommentVisibility = 'Publico' | 'Interno';
 
+/* Archivos adjuntos */
+
+export interface TicketAttachment {
+  id: string;
+  ticketId: number;
+  commentId: string | null;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
+export interface TicketAttachmentsResponse {
+  successful: boolean;
+  attachments: TicketAttachment[];
+}
+
 export interface TicketComment {
   id: string;
   authorName: string;
@@ -289,23 +306,25 @@ export class TicketService {
   /* Crear ticket */
 
   create(
-    ticket: CreateTicketRequest
+    ticket: CreateTicketRequest,
+    files: File[] = []
   ): Observable<CreateTicketResponse> {
+
+    const data = {
+      areaId: ticket.areaId,
+      categoryId: ticket.categoryId,
+      urgency: ticket.urgency,
+      description: ticket.description,
+    };
 
     return this.http.post<CreateTicketResponse>(
       '/api/ticket/',
-      {
-        areaId: ticket.areaId,
-        categoryId: ticket.categoryId,
-        urgency: ticket.urgency,
-        description: ticket.description,
-      },
+      this.buildAttachmentBody(data, files),
       {
         headers: this.authorizationHeaders(),
       }
     );
   }
-
   /* Consultar bandeja */
 
   list(
@@ -455,15 +474,18 @@ export class TicketService {
   createComment(
     ticketId: number,
     message: string,
-    visibility: CommentVisibility
+    visibility: CommentVisibility,
+    files: File[] = []
   ): Observable<CreateCommentResponse> {
+
+    const data = {
+      message,
+      visibility,
+    };
 
     return this.http.post<CreateCommentResponse>(
       `/api/ticket/${ticketId}/comments/`,
-      {
-        message,
-        visibility,
-      },
+      this.buildAttachmentBody(data, files),
       {
         headers: this.authorizationHeaders(),
       }
@@ -527,6 +549,64 @@ export class TicketService {
         headers: this.authorizationHeaders(),
       }
     );
+  }
+
+  /* Obtener archivos adjuntos */
+
+  getAttachments(
+    ticketId: number
+  ): Observable<TicketAttachmentsResponse> {
+
+    return this.http.get<TicketAttachmentsResponse>(
+      `/api/ticket/${ticketId}/attachments/`,
+      {
+        headers: this.authorizationHeaders(),
+      }
+    );
+  }
+
+  /* Descargar archivo adjunto */
+
+  downloadAttachment(
+    ticketId: number,
+    attachmentId: string
+  ): Observable<Blob> {
+
+    return this.http.get(
+      `/api/ticket/${ticketId}/attachments/${attachmentId}/`,
+      {
+        headers: this.authorizationHeaders(),
+        responseType: 'blob',
+      }
+    );
+  }
+
+  /* Preparar datos con archivos adjuntos */
+
+  private buildAttachmentBody(
+    data: Record<string, string | number>,
+    files: File[]
+  ): FormData | Record<string, string | number> {
+
+    if (files.length === 0) {
+      return data;
+    }
+
+    const formData = new FormData();
+
+    for (const [key, value] of Object.entries(data)) {
+      formData.append(key, String(value));
+    }
+
+    for (const file of files) {
+      formData.append(
+        'attachments',
+        file,
+        file.name
+      );
+    }
+
+    return formData;
   }
 
   /* Cabecera de autenticación */

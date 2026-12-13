@@ -21,6 +21,7 @@ export class TicketCreatePage {
   options: TicketOptionsResponse | null = null;
   isLoading = false;
   isSubmitting = false;
+  attachments: File[] = [];
   errorMessage = '';
   createdCode = '';
   ticket = {
@@ -34,10 +35,11 @@ export class TicketCreatePage {
     private ticketService: TicketService,
     private authService: AuthService,
     private router: Router
-  ) {}
+  ) { }
 
   ionViewWillEnter(): void {
     this.createdCode = '';
+    this.attachments = [];
     this.loadOptions();
   }
 
@@ -83,12 +85,15 @@ export class TicketCreatePage {
     }
     this.isSubmitting = true;
     this.ticketService
-      .create({
-        areaId: this.ticket.areaId,
-        categoryId: this.ticket.categoryId,
-        urgency: this.ticket.urgency,
-        description: this.ticket.description.trim(),
-      })
+      .create(
+        {
+          areaId: this.ticket.areaId,
+          categoryId: this.ticket.categoryId,
+          urgency: this.ticket.urgency,
+          description: this.ticket.description.trim(),
+        },
+        this.attachments
+      )
       .pipe(finalize(() => {
         this.isSubmitting = false;
       }))
@@ -106,6 +111,7 @@ export class TicketCreatePage {
           }
           const id = String(response.ticket.id).padStart(4, '0');
           this.createdCode = `${this.options!.company.code}-${id}`;
+          this.attachments = [];
           form.resetForm();
         },
         error: error => this.handleError(error),

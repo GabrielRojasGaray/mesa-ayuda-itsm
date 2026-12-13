@@ -152,6 +152,12 @@
             {{ t.description }}
           </p>
 
+          <app-attachment-list [files]="ticketAttachments"></app-attachment-list>
+
+          <p *ngIf="attachmentsError" class="error-message" role="alert">
+            {{ attachmentsError }}
+          </p>
+
         </section>
 
         <section class="panel">
@@ -529,8 +535,8 @@
             Los mensajes se muestran desde el más reciente.
           </p>
 
-          <p *ngIf="commentsError" class="error-message" role="alert">
-            {{ commentsError }}
+          <p *ngIf="attachmentsError" class="error-message" role="alert">
+            {{ attachmentsError }}
           </p>
 
           <p *ngIf="commentSuccess" class="success-message" role="status">
@@ -575,6 +581,8 @@
                 [rows]="4" [maxlength]="5000" [counter]="true" [disabled]="isSendingComment"></ion-textarea>
 
             </div>
+            <app-attachment-picker [(files)]="commentFiles[commentVisibility]"
+              [internal]="commentVisibility === 'Interno'" [disabled]="isSendingComment"></app-attachment-picker>
 
             <ion-button expand="block" [color]="commentVisibility === 'Interno'
                 ? 'warning'
@@ -636,6 +644,9 @@
               </span>
 
               <p class="comment-message">{{ comment.message }}</p>
+              <app-attachment-list *ngIf="commentAttachments[comment.id]?.length"
+                [files]="commentAttachments[comment.id]"
+                [internal]="comment.visibility === 'Interno'"></app-attachment-list>
 
             </article>
 

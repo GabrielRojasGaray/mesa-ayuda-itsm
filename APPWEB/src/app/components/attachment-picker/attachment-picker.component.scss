@@ -1,0 +1,246 @@
+:host {
+    display: block;
+    width: 100%;
+}
+
+.attachment-picker {
+    margin: 20px 0;
+}
+
+.attachment-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+
+    h3 {
+        margin: 0 0 5px;
+        color: #176da1;
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    p {
+        margin: 0;
+        color: #657895;
+        font-size: 13px;
+        line-height: 1.5;
+    }
+}
+
+.attachment-counter {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: #eaf3f9;
+    color: #176da1;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.attachment-selector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 105px;
+    padding: 18px;
+    border: 2px dashed #b8cfe0;
+    border-radius: 12px;
+    background: #f7fafd;
+    color: #176da1;
+    cursor: pointer;
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease;
+
+    &:hover:not(:disabled) {
+        border-color: #176da1;
+        background: #edf6fc;
+    }
+
+    &:focus-visible {
+        outline: 3px solid #91c5e5;
+        outline-offset: 3px;
+    }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: default;
+    }
+}
+
+.attachment-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #e4f0f8;
+    color: #176da1;
+    font-size: 28px;
+    font-weight: 400;
+}
+
+.selector-text {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+
+    strong {
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    small {
+        color: #657895;
+        font-size: 12px;
+        line-height: 1.5;
+    }
+}
+
+.selected-files {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.selected-file {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid #dce5ef;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.file-extension {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-width: 48px;
+    height: 36px;
+    padding: 0 6px;
+    border-radius: 8px;
+    background: #eaf3f9;
+    color: #176da1;
+    font-size: 11px;
+    font-weight: 700;
+
+    &.pdf {
+        background: #fcecec;
+        color: #b42318;
+    }
+}
+
+.file-information {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+
+    strong {
+        overflow-wrap: anywhere;
+        color: #293e58;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    small {
+        color: #657895;
+        font-size: 12px;
+    }
+}
+
+.remove-file {
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 8px;
+    border-radius: 6px;
+    background: transparent;
+    color: #b42318;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+        background: #fcecec;
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+}
+
+.attachment-error {
+    margin: 12px 0 0;
+    padding: 12px 14px;
+    border: 1px solid #f2c4c4;
+    border-radius: 10px;
+    background: #fff5f5;
+    color: #b42318;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.internal-message {
+    margin: 10px 0 0;
+    color: #875300;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.internal {
+
+    .attachment-heading h3 {
+        color: #875300;
+    }
+
+    .attachment-counter,
+    .attachment-icon {
+        background: #ffedbf;
+        color: #875300;
+    }
+
+    .attachment-selector {
+        border-color: #e7c681;
+        background: #fffbf2;
+        color: #875300;
+
+        &:hover:not(:disabled) {
+            border-color: #d99a20;
+            background: #fff5df;
+        }
+    }
+}
+
+@media (max-width: 576px) {
+
+    .attachment-selector {
+        padding: 14px;
+        gap: 10px;
+    }
+
+    .selected-file {
+        padding: 10px;
+        gap: 8px;
+    }
+
+    .file-extension {
+        min-width: 40px;
+        font-size: 10px;
+    }
+
+    .file-information strong {
+        font-size: 12px;
+    }
+}

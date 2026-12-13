@@ -1,4 +1,7 @@
 import { AppHeaderComponent } from '../../components/app-header/app-header.component';
+import { AttachmentPickerComponent } from '../../components/attachment-picker/attachment-picker.component';
+import { AttachmentListComponent } from '../../components/attachment-list/attachment-list.component';
+
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +16,9 @@ import { SlaDatePipe } from '../../pipes/sla-date.pipe';
 
 @NgModule({
   imports: [
-    AppHeaderComponent, 
+    AppHeaderComponent,
+    AttachmentPickerComponent,
+    AttachmentListComponent,
     CommonModule,
     FormsModule,
     IonicModule,
@@ -22,4 +27,4 @@ import { SlaDatePipe } from '../../pipes/sla-date.pipe';
   ],
   declarations: [TicketListPage, TicketDetailComponent]
 })
-export class TicketListPageModule {}
+export class TicketListPageModule { }

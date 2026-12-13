@@ -1,4 +1,5 @@
 import { AppHeaderComponent } from '../../components/app-header/app-header.component';
+import { AttachmentPickerComponent } from '../../components/attachment-picker/attachment-picker.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +12,8 @@ import { TicketCreatePage } from './ticket-create.page';
 
 @NgModule({
   imports: [
-    AppHeaderComponent, 
+    AppHeaderComponent,
+    AttachmentPickerComponent,
     CommonModule,
     FormsModule,
     IonicModule,
@@ -19,4 +21,4 @@ import { TicketCreatePage } from './ticket-create.page';
   ],
   declarations: [TicketCreatePage]
 })
-export class TicketCreatePageModule {}
+export class TicketCreatePageModule { }

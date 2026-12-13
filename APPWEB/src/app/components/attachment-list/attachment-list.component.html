@@ -1,0 +1,96 @@
+<section *ngIf="files.length > 0" class="attachment-list" [class.internal]="internal">
+
+    <div class="attachment-heading">
+
+        <h3>
+            {{
+            internal
+            ? 'Archivos internos'
+            : 'Archivos adjuntos'
+            }}
+        </h3>
+
+        <span class="attachment-counter">
+            {{ files.length }}
+        </span>
+
+    </div>
+
+    <div class="attachment-items">
+
+        <article *ngFor="let file of files; trackBy: trackAttachment" class="attachment-item">
+
+            <div class="file-information">
+
+                <span class="file-extension" [class.pdf]="file.mimeType === 'application/pdf'">
+                    {{ getExtension(file) }}
+                </span>
+
+                <div class="file-description">
+
+                    <strong>
+                        {{ file.originalName }}
+                    </strong>
+
+                    <small>
+                        {{ formatSize(file.sizeBytes) }}
+                    </small>
+
+                </div>
+
+            </div>
+
+            <div class="file-actions">
+
+                <ion-spinner *ngIf="loadingId === file.id" name="crescent"
+                    aria-label="Obteniendo archivo"></ion-spinner>
+
+                <button *ngIf="isImage(file)" type="button" class="preview-button" [disabled]="loadingId !== null"
+                    [attr.aria-expanded]="previewFile?.id === file.id" (click)="preview(file)">
+
+                    {{
+                    previewFile?.id === file.id
+                    ? 'Ocultar'
+                    : 'Ver imagen'
+                    }}
+
+                </button>
+
+                <button type="button" class="download-button" [disabled]="loadingId !== null"
+                    [attr.aria-label]="'Descargar ' + file.originalName" (click)="download(file)">
+                    Descargar
+                </button>
+
+            </div>
+
+        </article>
+
+    </div>
+
+    <p *ngIf="errorMessage" class="attachment-error" role="alert">
+        {{ errorMessage }}
+    </p>
+
+    <div *ngIf="previewUrl && previewFile" class="image-preview">
+
+        <div class="preview-heading">
+
+            <strong>
+                {{ previewFile.originalName }}
+            </strong>
+
+            <button type="button" class="close-preview" (click)="closePreview()">
+                Cerrar
+            </button>
+
+        </div>
+
+        <div class="preview-content">
+
+            <img [src]="previewUrl" [alt]="previewFile.originalName" (error)="previewError()" />
+
+        </div>
+
+    </div>
+
+</section>
