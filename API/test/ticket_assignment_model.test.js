@@ -93,6 +93,7 @@ test('reasigna conservando el SLA original con igual prioridad', async (t) => {
     '2026-11-26 12:00:00.000',
     240,
     '2026-11-26 16:00:00.000',
+    'Abierto',
     2,
   ]);
 
