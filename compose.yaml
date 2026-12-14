@@ -11,13 +11,27 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET}
       UPLOAD_DIR: /data/attachments
     depends_on:
-      mysql:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:8010:8010"
     volumes:
       - ticket_attachments:/data/attachments
 
+  migrate:
+    build: ./API
+    command: ["node", "scripts/migrate.js"]
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${MYSQL_DATABASE:?Falta MYSQL_DATABASE}
+      DB_USER: ${MYSQL_USER:?Falta MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Falta MYSQL_PASSWORD}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - ./database:/migrations:ro
   appweb:
     build: ./APPWEB
     environment:
