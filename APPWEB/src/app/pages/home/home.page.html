@@ -29,25 +29,7 @@
       </div>
 
       <nav class="quick-actions" aria-label="Accesos rápidos">
-        <a *ngIf="
-            currentUser.role === 'analista' &&
-            availableTickets !== null
-          " class="available-tickets" [class.has-tickets]="availableTickets > 0" routerLink="/ticket-list"
-          [queryParams]="{ filter: 'unassigned' }">
 
-          <span class="available-count">
-            {{ availableTickets }}
-          </span>
-
-          <span>
-            {{
-            availableTickets === 1
-            ? 'Ticket disponible'
-            : 'Tickets disponibles'
-            }}
-          </span>
-
-        </a>
         <a *ngFor="let action of actions" [routerLink]="action.route" [attr.title]="action.description">
 
           <ion-icon [name]="action.icon" aria-hidden="true"></ion-icon>
@@ -60,8 +42,8 @@
 
     </section>
 
-    <app-dashboard *ngIf="dashboardActive" [role]="currentUser.role"
-      (availableTicketsChange)="availableTickets = $event"></app-dashboard>
+    <app-dashboard *ngIf="dashboardActive" [role]="currentUser.role">
+    </app-dashboard>
 
     <footer class="home-footer">
 

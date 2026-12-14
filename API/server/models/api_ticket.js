@@ -251,6 +251,11 @@ async function saveAssignment({
       slaDueAt: sla.dueAt,
     };
 
+    // Iniciar la atención cuando el analista toma el ticket.
+    const newStatus = claimOnly
+      ? 'En Proceso'
+      : ticket.status;
+
     await connection.execute(
       `UPDATE tickets
        SET assigned_to = ?,
@@ -258,7 +263,8 @@ async function saveAssignment({
            sla_policy_id = ?,
            sla_started_at = ?,
            sla_target_minutes = ?,
-           sla_due_at = ?
+           sla_due_at = ?,
+           status = ?
        WHERE id = ?`,
       [
         assignedTo,
@@ -267,6 +273,7 @@ async function saveAssignment({
         sla.startedAt,
         sla.targetMinutes,
         sla.dueAt,
+        newStatus,
         ticketId,
       ]
     );
@@ -286,6 +293,31 @@ async function saveAssignment({
         JSON.stringify(newValues),
       ]
     );
+
+    // Registrar el inicio de atención por toma directa.
+    if (claimOnly) {
+
+      await connection.execute(
+        `INSERT INTO ticket_status_changes (
+           ticket_id,
+           changed_by,
+           previous_status,
+           new_status,
+           event_type,
+           observation,
+           created_at
+         )
+         VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))`,
+        [
+          ticketId,
+          changedBy,
+          ticket.status,
+          newStatus,
+          'Inicio',
+          null,
+        ]
+      );
+    }
 
     await connection.commit();
 

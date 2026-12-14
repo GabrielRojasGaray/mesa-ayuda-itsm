@@ -1,10 +1,8 @@
 import {
     Component,
-    EventEmitter,
     Input,
     OnDestroy,
     OnInit,
-    Output,
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
@@ -69,6 +67,8 @@ import { SlaDatePipe } from '../../pipes/sla-date.pipe';
 type DashboardIndicator =
     | 'overdue'
     | 'dueToday'
+    | 'unassigned'
+    | 'assignedOpen'
     | 'open'
     | 'inProgress'
     | 'resolved'
@@ -118,8 +118,6 @@ export class DashboardComponent
 
     @Input() role!: UserRole;
 
-    @Output() availableTicketsChange =
-        new EventEmitter<number>();
 
     appliedPeriod = 'all';
 
@@ -197,6 +195,18 @@ export class DashboardComponent
             warning: true,
         },
         {
+            key: 'unassigned',
+            title: 'Tickets disponibles',
+            color: 'gray',
+            warning: false,
+        },
+        {
+            key: 'assignedOpen',
+            title: 'Abiertos asignados',
+            color: 'blue',
+            warning: false,
+        },
+        {
             key: 'open',
             title: 'Tickets abiertos',
             color: 'blue',
@@ -221,6 +231,42 @@ export class DashboardComponent
             warning: false,
         },
     ];
+
+    /* Obtener indicadores según el perfil del usuario */
+
+    get visibleCards(): IndicatorCard[] {
+
+        return this.cards.filter(card => {
+
+            if (this.role === 'usuario') {
+
+                return card.key !== 'unassigned' &&
+                    card.key !== 'assignedOpen';
+            }
+
+            return card.key !== 'open';
+        });
+    }
+
+    /* Obtener el valor correspondiente a cada indicador */
+
+    getIndicatorValue(
+        key: DashboardIndicator
+    ): number | null {
+
+        if (!this.dashboard) {
+            return null;
+        }
+
+        if (
+            key === 'unassigned' &&
+            this.role === 'analista'
+        ) {
+            return this.dashboard.availableTickets ?? null;
+        }
+
+        return this.dashboard.summary[key];
+    }
 
     readonly companyColors = [
         '#176da1',
@@ -521,12 +567,6 @@ export class DashboardComponent
 
                     this.dashboard = response.dashboard;
 
-                    if (this.role === 'analista') {
-
-                        this.availableTicketsChange.emit(
-                            response.dashboard.availableTickets ?? 0
-                        );
-                    }
 
                     this.prepareCharts();
 
@@ -1013,6 +1053,8 @@ export class DashboardComponent
         }
 
         const statuses = {
+            unassigned: 'Abierto',
+            assignedOpen: 'Abierto',
             open: 'Abierto',
             inProgress: 'En Proceso',
             resolved: 'Resuelto',
@@ -1022,9 +1064,11 @@ export class DashboardComponent
         const request = this.role === 'usuario'
             ? this.ticketService.getMyRequests()
             : this.ticketService.list(
-                this.role === 'administrador'
-                    ? 'all'
-                    : 'mine'
+                indicator === 'unassigned'
+                    ? 'unassigned'
+                    : this.role === 'administrador'
+                        ? 'all'
+                        : 'mine'
             );
 
         this.isLoadingTickets = true;
@@ -1047,10 +1091,32 @@ export class DashboardComponent
                     }
 
                     this.selectedTickets = response.tickets
-                        .filter(ticket =>
-                            ticket.status === statuses[indicator] &&
-                            this.matchesFilters(ticket)
-                        )
+                        .filter(ticket => {
+
+                            if (ticket.status !== statuses[indicator]) {
+                                return false;
+                            }
+
+                            if (indicator === 'unassigned') {
+
+                                if (ticket.assignedTo !== null) {
+                                    return false;
+                                }
+
+                                if (this.role === 'analista') {
+                                    return true;
+                                }
+                            }
+
+                            if (
+                                indicator === 'assignedOpen' &&
+                                ticket.assignedTo === null
+                            ) {
+                                return false;
+                            }
+
+                            return this.matchesFilters(ticket);
+                        })
                         .map(ticket => ({
                             id: ticket.id,
                             code: ticket.code,

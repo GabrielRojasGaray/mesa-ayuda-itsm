@@ -326,7 +326,11 @@
 
           <h2>Tomar ticket</h2>
 
-          <p>Selecciona la prioridad técnica para asumir la atención.</p>
+          <p>
+            Selecciona la prioridad técnica para tomar el ticket.
+            La atención comenzará automáticamente y la solicitud
+            quedará en estado En Proceso.
+          </p>
 
           <ion-item>
 
@@ -345,7 +349,7 @@
 
           <ion-button expand="block" [disabled]="!selectedPriority || isSaving" (click)="claimTicket()">
 
-            Tomar ticket
+            Tomar ticket e iniciar atención
 
           </ion-button>
 

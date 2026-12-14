@@ -775,3 +775,128 @@ for (const [name, query, role] of [
         );
     });
 }
+
+// Diferenciar solicitudes disponibles y abiertas asignadas.
+test('Separa tickets disponibles de abiertos asignados', () => {
+
+    const result = dashboard([
+
+        createTicket({
+            id: 1,
+            assignedTo: null,
+            responsible: 'Sin asignar',
+        }),
+
+        createTicket({
+            id: 2,
+            assignedTo: 5,
+        }),
+
+        createTicket({
+            id: 3,
+            assignedTo: 4,
+        }),
+    ]);
+
+    assert.equal(result.summary.open, 3);
+    assert.equal(result.summary.unassigned, 1);
+    assert.equal(result.summary.assignedOpen, 2);
+});
+
+// Validar la toma directa de solicitudes.
+test('La toma directa disminuye disponibles y aumenta tickets en proceso', () => {
+
+    const before = dashboard([
+        createTicket({
+            assignedTo: null,
+            responsible: 'Sin asignar',
+        }),
+    ]);
+
+    const after = dashboard([
+        createTicket({
+            assignedTo: 5,
+            status: 'En Proceso',
+        }),
+    ]);
+
+    assert.equal(before.summary.unassigned, 1);
+    assert.equal(before.summary.assignedOpen, 0);
+    assert.equal(before.summary.inProgress, 0);
+
+    assert.equal(after.summary.unassigned, 0);
+    assert.equal(after.summary.assignedOpen, 0);
+    assert.equal(after.summary.inProgress, 1);
+});
+
+// Validar la asignación administrativa.
+test('La asignación administrativa mantiene pendiente el inicio de atención', () => {
+
+    const result = dashboard([
+        createTicket({
+            assignedTo: 5,
+            status: 'Abierto',
+        }),
+    ]);
+
+    assert.equal(result.summary.unassigned, 0);
+    assert.equal(result.summary.assignedOpen, 1);
+    assert.equal(result.summary.inProgress, 0);
+});
+
+// Excluir solicitudes que ya finalizaron su atención.
+test('Excluye tickets resueltos y cerrados de los indicadores de asignación', () => {
+
+    const result = dashboard([
+
+        createTicket({
+            id: 1,
+            status: 'Resuelto',
+            resolvedAt: START + HOUR,
+        }),
+
+        createTicket({
+            id: 2,
+            status: 'Cerrado',
+            resolvedAt: START + HOUR,
+            closedAt: START + 2 * HOUR,
+        }),
+    ]);
+
+    assert.equal(result.summary.unassigned, 0);
+    assert.equal(result.summary.assignedOpen, 0);
+});
+
+// Validar la distribución de solicitudes abiertas.
+test('La suma de disponibles y asignados coincide con el total de abiertos', () => {
+
+    const result = dashboard([
+
+        createTicket({
+            id: 1,
+            assignedTo: null,
+        }),
+
+        createTicket({
+            id: 2,
+            assignedTo: 5,
+        }),
+
+        createTicket({
+            id: 3,
+            status: 'En Proceso',
+        }),
+
+        createTicket({
+            id: 4,
+            status: 'Resuelto',
+            resolvedAt: START + HOUR,
+        }),
+    ]);
+
+    assert.equal(
+        result.summary.unassigned +
+        result.summary.assignedOpen,
+        result.summary.open
+    );
+});

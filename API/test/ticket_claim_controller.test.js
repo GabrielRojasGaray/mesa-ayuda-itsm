@@ -103,6 +103,7 @@ test('toma el ticket únicamente para el usuario autenticado', async (t) => {
       id: 4,
       assignedTo: 7,
       technicalPriority: 'Alta',
+      status: 'En Proceso',
     },
   });
 });

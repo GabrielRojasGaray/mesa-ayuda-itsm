@@ -40,6 +40,7 @@ export interface DashboardFilters {
 export interface DashboardSummary {
     total: number;
     open: number;
+    assignedOpen: number;
     inProgress: number;
     resolved: number;
     closed: number;

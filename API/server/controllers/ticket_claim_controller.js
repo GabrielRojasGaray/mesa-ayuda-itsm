@@ -46,6 +46,7 @@ async function claim(req, res, next) {
         id: ticketId,
         assignedTo: req.user.id,
         technicalPriority,
+        status: 'En Proceso',
       },
     });
   } catch (error) {

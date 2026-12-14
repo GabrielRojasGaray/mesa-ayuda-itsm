@@ -223,14 +223,23 @@
         {{ errorMessage }}
     </p>
 
-    <div class="indicators-grid">
+    <div class="indicators-grid" [class.team-indicators]="role !== 'usuario'">
 
-        <app-dashboard-card *ngFor="let card of cards" [title]="card.title"
-            [value]="dashboard ? dashboard.summary[card.key] : null" [color]="card.color" [warning]="card.warning"
-            [loading]="isLoading" [interactive]="!!dashboard" [selected]="selectedIndicator === card.key"
-            (cardSelected)="selectIndicator(card.key)"></app-dashboard-card>
+        <app-dashboard-card *ngFor="let card of visibleCards" [title]="card.title" [value]="getIndicatorValue(card.key)"
+            [color]="card.color" [warning]="card.warning" [loading]="isLoading" [interactive]="!!dashboard"
+            [selected]="selectedIndicator === card.key" [description]="
+                card.key === 'unassigned' && role === 'analista'
+                    ? 'Tickets disponibles de todas las empresas, sin aplicar filtros personales.'
+                    : ''
+            " (cardSelected)="selectIndicator(card.key)">
+        </app-dashboard-card>
 
     </div>
+
+    <p *ngIf="role === 'analista'" class="available-indicator-note">
+        Los tickets disponibles incluyen todas las solicitudes
+        sin asignar, independientemente de los filtros personales.
+    </p>
 
     <ng-container *ngIf="dashboard as data">
 

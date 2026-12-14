@@ -101,6 +101,29 @@
     gap: 14px;
 }
 
+.available-indicator-note {
+    margin: -8px 0 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* Distribución de indicadores del equipo TI */
+
+@media (min-width: 1351px) {
+
+    .indicators-grid.team-indicators {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 769px) and (max-width: 1350px) {
+
+    .indicators-grid.team-indicators {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
 .charts-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

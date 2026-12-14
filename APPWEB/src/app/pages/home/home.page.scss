@@ -235,63 +235,6 @@ ion-content {
   }
 }
 
-.available-tickets {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  gap: 10px;
-
-  min-height: 44px;
-  padding: 10px 16px;
-
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 10px;
-
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-
-  transition:
-    background 0.2s ease,
-    transform 0.2s ease;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.22);
-    transform: translateY(-2px);
-  }
-
-  &:focus-visible {
-    outline: 3px solid #ffffff;
-    outline-offset: 3px;
-  }
-
-  .available-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
-    min-width: 26px;
-    height: 26px;
-    padding: 0 7px;
-
-    border-radius: 20px;
-
-    background: #ffffff;
-    color: #176da1;
-
-    font-size: 13px;
-    font-weight: 700;
-  }
-
-  &.has-tickets .available-count {
-    background: #ffe3a1;
-    color: #774600;
-  }
-}
 
 .quick-actions a.available-tickets {
   background: rgba(255, 255, 255, 0.12);

@@ -103,6 +103,24 @@ test('toma el ticket y guarda SLA y auditoría juntos', async (t) => {
 
   assert.ok(audit);
   assert.deepEqual(audit.parameters.slice(0, 2), [4, 7]);
+
+  // Comprobar el inicio automático de la atención.
+  assert.equal(update.parameters[6], 'En Proceso');
+
+  const statusAudit = calls.find(call =>
+    call.sql.includes('INSERT INTO ticket_status_changes')
+  );
+
+  assert.ok(statusAudit);
+
+  assert.deepEqual(statusAudit.parameters, [
+    4,
+    7,
+    'Abierto',
+    'En Proceso',
+    'Inicio',
+    null,
+  ]);
 });
 
 test('no permite tomar un ticket que ya tiene responsable', async (t) => {

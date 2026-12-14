@@ -312,7 +312,7 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
         this.ticketId,
         this.selectedPriority
       ),
-      'El ticket quedó asignado a ti.'
+      'Ticket asignado correctamente. La atención ha comenzado.'
     );
   }
 

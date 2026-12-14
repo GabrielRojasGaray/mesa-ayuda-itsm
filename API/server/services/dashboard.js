@@ -328,6 +328,12 @@ function calculateDashboard(
         summary: {
             total: tickets.length,
             open: count('Abierto'),
+
+            assignedOpen: tickets.filter(
+                ticket =>
+                    ticket.status === 'Abierto' &&
+                    ticket.assignedTo !== null
+            ).length,
             inProgress: count('En Proceso'),
             resolved: count('Resuelto'),
             closed: count('Cerrado'),
@@ -335,8 +341,10 @@ function calculateDashboard(
             overdue: overdue.length,
             dueToday: dueToday.length,
 
-            unassigned: active.filter(
-                ticket => ticket.assignedTo === null
+            unassigned: tickets.filter(
+                ticket =>
+                    ticket.status === 'Abierto' &&
+                    ticket.assignedTo === null
             ).length,
 
             reopenedTickets: tickets.filter(
