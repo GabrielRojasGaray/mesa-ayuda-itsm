@@ -1,0 +1,147 @@
+<section class="chart-card" [attr.aria-busy]="loading">
+
+    <div class="chart-heading">
+
+        <div class="chart-heading-text">
+
+            <h3>{{ title }}</h3>
+
+            <p *ngIf="subtitle">
+                {{ subtitle }}
+            </p>
+
+        </div>
+
+        <div class="chart-actions">
+            <ng-content></ng-content>
+        </div>
+
+    </div>
+
+    <div class="chart-body">
+
+        <div class="chart-container" [style.height.px]="height" [class.chart-hidden]="loading || !hasData">
+
+            <canvas #canvas role="img" [attr.aria-label]="title"></canvas>
+
+            <div *ngIf="
+          type === 'doughnut' &&
+          hasData &&
+          !loading &&
+          centerValue
+        " class="chart-center">
+
+                <strong>{{ centerValue }}</strong>
+
+                <span *ngIf="centerLabel">
+                    {{ centerLabel }}
+                </span>
+
+            </div>
+
+        </div>
+
+        <div *ngIf="loading" class="chart-loading" role="status">
+
+            <span class="loading-circle"></span>
+
+            <span>Cargando indicadores...</span>
+
+        </div>
+
+        <div *ngIf="!loading && !hasData" class="chart-empty">
+
+            <svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" aria-hidden="true">
+
+                <path d="M7 7v34h34" />
+
+                <path d="M15 33V23" />
+
+                <path d="M24 33V13" />
+
+                <path d="M33 33V19" />
+
+            </svg>
+
+            <span>{{ emptyMessage }}</span>
+
+        </div>
+
+    </div>
+
+    <div *ngIf="
+      type === 'doughnut' &&
+      hasData &&
+      !loading
+    " class="chart-legend">
+
+        <button *ngFor="let label of labels; let i = index" type="button" class="legend-item"
+            [class.hidden-category]="!isCategoryVisible(i)" [attr.aria-pressed]="isCategoryVisible(i)"
+            (click)="toggleCategory(i)">
+
+            <span class="legend-color" [style.background-color]="legendColor(i)"></span>
+
+            <span class="legend-label">
+                {{ label }}
+            </span>
+
+            <strong class="legend-value">
+                {{ values[i] }}
+            </strong>
+
+        </button>
+
+    </div>
+
+    <table *ngIf="hasData && !loading" class="accessible-table">
+
+        <caption>{{ title }}</caption>
+
+        <thead>
+
+            <tr>
+
+                <th scope="col">Categoría</th>
+
+                <ng-container *ngIf="type === 'line'">
+
+                    <th *ngFor="let item of series" scope="col">
+                        {{ item.label }}
+                    </th>
+
+                </ng-container>
+
+                <th *ngIf="type !== 'line'" scope="col">
+                    Tickets
+                </th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            <tr *ngFor="let label of labels; let i = index">
+
+                <th scope="row">{{ label }}</th>
+
+                <ng-container *ngIf="type === 'line'">
+
+                    <td *ngFor="let item of series">
+                        {{ item.data[i] }}
+                    </td>
+
+                </ng-container>
+
+                <td *ngIf="type !== 'line'">
+                    {{ values[i] }}
+                </td>
+
+            </tr>
+
+        </tbody>
+
+    </table>
+
+</section>

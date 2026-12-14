@@ -14,7 +14,7 @@
   justify-content: space-between;
   gap: 20px;
   width: 100%;
-  max-width: 1240px;
+  max-width: 1800px;
   min-height: 86px;
   margin: 0 auto;
   padding: 12px 32px;
@@ -55,7 +55,8 @@
   font-size: 12px;
 }
 
-.logout-button, .home-button {
+.logout-button,
+.home-button {
   flex-shrink: 0;
   --color: var(--ion-color-primary);
   text-transform: none;
@@ -65,7 +66,7 @@
 @media (max-width: 600px) {
   .toolbar-content {
     min-height: 74px;
-    padding: 10px 16px;
+    padding: 10px 14px;
     gap: 8px;
   }
 
@@ -101,12 +102,67 @@
 
 }
 
-:host { display: block; }
-.brand { margin-right: auto; color: inherit; text-decoration: none; }
-ion-button { margin: 0; min-width: 44px; min-height: 44px; }
-@media (max-width: 600px) {
-  ion-button { --padding-start: 8px; --padding-end: 8px; }
+:host {
+  display: block;
 }
+
+.brand {
+  margin-right: auto;
+  color: inherit;
+  text-decoration: none;
+}
+
+ion-button {
+  margin: 0;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (max-width: 600px) {
+  ion-button {
+    --padding-start: 8px;
+    --padding-end: 8px;
+  }
+}
+
 @media (max-width: 420px) {
-  .brand-divider, .brand-text { display: none; }
+
+  .brand-divider,
+  .brand-text {
+    display: none;
+  }
+}
+@media (min-width: 2200px) {
+
+  .toolbar-content {
+    max-width: 2100px;
+  }
+}
+
+@media (min-width: 3000px) {
+
+  .toolbar-content {
+    max-width: 2400px;
+  }
+}
+
+@media (max-width: 1100px) {
+
+  .toolbar-content {
+    padding-inline: 24px;
+  }
+}
+
+@media (max-width: 768px) {
+
+  .toolbar-content {
+    padding-inline: 18px;
+  }
+}
+
+@media (max-width: 576px) {
+
+  .toolbar-content {
+    padding-inline: 14px;
+  }
 }

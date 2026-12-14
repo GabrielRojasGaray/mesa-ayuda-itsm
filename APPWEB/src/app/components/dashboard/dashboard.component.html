@@ -1,0 +1,552 @@
+<section class="dashboard">
+
+    <div class="dashboard-heading">
+
+        <div>
+
+            <h2>{{ dashboardTitle }}</h2>
+
+            <p *ngIf="dashboard">
+                Última actualización:
+                {{ dashboard.generatedAt | slaDate }}
+                · Santiago
+            </p>
+
+        </div>
+
+        <div class="dashboard-actions">
+
+            <button type="button" class="secondary-button" [class.active]="showFilters"
+                (click)="showFilters = !showFilters">
+                {{ showFilters ? 'Ocultar filtros' : 'Filtros' }}
+
+                <span *ngIf="activeFilters.length > 0" class="filter-count">
+                    {{ activeFilters.length }}
+                </span>
+            </button>
+
+            <button type="button" class="primary-button" [disabled]="isRefreshing" (click)="loadDashboard()">
+                {{ isRefreshing ? 'Actualizando…' : 'Actualizar' }}
+            </button>
+
+        </div>
+
+    </div>
+
+    <div *ngIf="activeFilters.length > 0" class="active-filters">
+
+        <span class="active-filters-title">
+            Filtros activos
+        </span>
+
+        <button *ngFor="let filter of activeFilters; trackBy: trackFilter" type="button" class="filter-chip"
+            [attr.aria-label]="
+        'Eliminar filtro ' +
+        filter.label +
+        ' ' +
+        filter.value
+      " (click)="removeFilter(filter.key)">
+
+            <span>
+                {{ filter.label }}:
+                <strong>{{ filter.value }}</strong>
+            </span>
+
+            <span class="filter-remove" aria-hidden="true">
+                ×
+            </span>
+
+        </button>
+
+        <button type="button" class="clear-all-filters" (click)="clearFilters()">
+            Limpiar todo
+        </button>
+
+    </div>
+
+    <section *ngIf="showFilters" class="filters-panel">
+
+        <h3>Filtros de consulta</h3>
+
+        <div class="filters-grid" [class.admin-filters]="role === 'administrador'"
+            [class.analyst-filters]="role === 'analista'" [class.requester-filters]="role === 'usuario'"
+            [class.custom-period]="period === 'custom'">
+
+            <label>
+
+                Período
+
+                <select [(ngModel)]="period" (ngModelChange)="changePeriod()">
+                    <option value="all">Histórico</option>
+                    <option value="today">Hoy</option>
+                    <option value="7">Últimos 7 días</option>
+                    <option value="30">Últimos 30 días</option>
+                    <option value="custom">Personalizado</option>
+                </select>
+
+            </label>
+
+            <ng-container *ngIf="period === 'custom'">
+
+                <label>
+                    Desde
+                    <input type="date" [(ngModel)]="filters.from" />
+                </label>
+
+                <label>
+                    Hasta
+                    <input type="date" [(ngModel)]="filters.to" />
+                </label>
+
+            </ng-container>
+
+            <label *ngIf="role !== 'usuario'">
+
+                Empresa
+
+                <select [(ngModel)]="filters.companyId" (ngModelChange)="changeCompany()">
+
+                    <option [ngValue]="undefined">
+                        Todas las empresas
+                    </option>
+
+                    <option *ngFor="let company of options.companies" [ngValue]="company.id">
+                        {{ company.name }}
+                    </option>
+
+                </select>
+
+            </label>
+
+            <label>
+
+                Área solicitante
+
+                <select [(ngModel)]="filters.areaId">
+
+                    <option [ngValue]="undefined">
+                        Todas las áreas
+                    </option>
+
+                    <option *ngFor="let area of availableAreas" [ngValue]="area.id">
+                        {{ area.name }}
+                    </option>
+
+                </select>
+
+            </label>
+
+            <label>
+
+                Categoría
+
+                <select [(ngModel)]="filters.categoryId">
+
+                    <option [ngValue]="undefined">
+                        Todas las categorías
+                    </option>
+
+                    <option *ngFor="let category of options.categories" [ngValue]="category.id">
+                        {{ category.name }}
+                    </option>
+
+                </select>
+
+            </label>
+
+            <label *ngIf="role === 'administrador'">
+
+                Responsable
+
+                <select [(ngModel)]="filters.assignedTo">
+
+                    <option [ngValue]="undefined">
+                        Todos los responsables
+                    </option>
+
+                    <option [ngValue]="0">
+                        Sin asignar
+                    </option>
+
+                    <option *ngFor="let user of options.assignees" [ngValue]="user.id">
+                        {{ user.name }}
+                    </option>
+
+                </select>
+
+            </label>
+
+            <label>
+
+                Prioridad técnica
+
+                <select [(ngModel)]="filters.priority">
+
+                    <option [ngValue]="undefined">
+                        Todas las prioridades
+                    </option>
+
+                    <option *ngFor="let priority of priorities" [ngValue]="priority">
+                        {{ priority }}
+                    </option>
+
+                </select>
+
+            </label>
+
+        </div>
+
+        <p *ngIf="filterError" class="error-message">
+            {{ filterError }}
+        </p>
+
+        <p *ngIf="optionsError" class="error-message">
+            {{ optionsError }}
+        </p>
+
+        <div class="filter-actions">
+
+            <button type="button" class="secondary-button" (click)="clearFilters()">
+                Limpiar filtros
+            </button>
+
+            <button type="button" class="primary-button" [disabled]="isLoadingOptions || isRefreshing"
+                (click)="applyFilters()">
+                Aplicar filtros
+            </button>
+
+        </div>
+
+    </section>
+
+    <p *ngIf="errorMessage" class="error-message" role="alert">
+        {{ errorMessage }}
+    </p>
+
+    <div class="indicators-grid">
+
+        <app-dashboard-card *ngFor="let card of cards" [title]="card.title"
+            [value]="dashboard ? dashboard.summary[card.key] : null" [color]="card.color" [warning]="card.warning"
+            [loading]="isLoading" [interactive]="!!dashboard" [selected]="selectedIndicator === card.key"
+            (cardSelected)="selectIndicator(card.key)"></app-dashboard-card>
+
+    </div>
+
+    <ng-container *ngIf="dashboard as data">
+
+        <div class="charts-grid" [class.two-columns]="role === 'usuario'">
+
+            <app-dashboard-chart *ngIf="role !== 'usuario'" title="Tickets por empresa"
+                subtitle="Distribución de solicitudes registradas" type="doughnut" [labels]="companyLabels"
+                [values]="companyValues" [colors]="companyColors" [centerValue]="formatNumber(data.summary.total)"
+                centerLabel="Tickets" [height]="230"></app-dashboard-chart>
+
+            <app-dashboard-chart title="Cumplimiento SLA" subtitle="Solicitudes con plazo evaluable" type="doughnut"
+                [labels]="slaLabels" [values]="slaValues" [colors]="slaColors" [centerValue]="slaPercentage"
+                centerLabel="Cumplimiento" [height]="230"
+                emptyMessage="Sin solicitudes con SLA evaluado."></app-dashboard-chart>
+
+            <section class="metric-panel">
+
+                <div>
+
+                    <h3>Tiempo medio de resolución</h3>
+
+                    <p>
+                        Desde la creación hasta la resolución.
+                    </p>
+
+                </div>
+
+                <div class="metric-content">
+
+                    <span class="metric-label">MTTR</span>
+
+                    <strong>
+                        {{ formatNumber(data.summary.mttrHours) }}
+                    </strong>
+
+                    <span *ngIf="data.summary.mttrHours !== null">
+                        Horas promedio
+                    </span>
+                    <span *ngIf="mttrEquivalent" class="mttr-equivalent">
+                        {{ mttrEquivalent }}
+                    </span>
+
+                </div>
+
+                <div class="metric-details">
+
+                    <div>
+                        <span>Solicitudes evaluadas</span>
+                        <strong>{{ data.resolutionCount }}</strong>
+                    </div>
+
+                    <div>
+                        <span>Tickets reabiertos</span>
+                        <strong>{{ data.summary.reopenedTickets }}</strong>
+                    </div>
+
+                </div>
+
+            </section>
+
+        </div>
+
+        <div class="charts-grid" [class.two-columns]="role !== 'administrador'">
+
+            <app-dashboard-chart *ngIf="role !== 'usuario'" title="Tickets pendientes por prioridad"
+                subtitle="Solicitudes abiertas y en proceso" type="doughnut" [labels]="priorityLabels"
+                [values]="priorityValues" [colors]="priorityColors" [centerValue]="formatNumber(data.summary.pending)"
+                centerLabel="Pendientes" [height]="230"
+                emptyMessage="Sin solicitudes pendientes."></app-dashboard-chart>
+
+            <app-dashboard-chart *ngIf="role === 'usuario'" title="Estado de mis solicitudes"
+                subtitle="Distribución de solicitudes registradas" type="doughnut" [labels]="statusLabels"
+                [values]="statusValues" [colors]="statusColors" [centerValue]="formatNumber(data.summary.total)"
+                centerLabel="Solicitudes" [height]="230"
+                emptyMessage="Sin solicitudes registradas."></app-dashboard-chart>
+
+            <app-dashboard-chart title="Tickets por categoría" subtitle="Distribución de solicitudes" type="bar"
+                [labels]="categoryLabels" [values]="categoryValues" [colors]="categoryColors"
+                [height]="280"></app-dashboard-chart>
+
+            <app-dashboard-chart *ngIf="role === 'administrador'" title="Carga de trabajo"
+                subtitle="Solicitudes pendientes por responsable" type="bar" [labels]="assigneeLabels"
+                [values]="assigneeValues" [colors]="assigneeColors" [height]="280"
+                emptyMessage="Sin solicitudes pendientes."></app-dashboard-chart>
+
+        </div>
+
+        <app-dashboard-chart title="Evolución de solicitudes" subtitle="Creaciones, resoluciones y cierres por período"
+            type="line" [labels]="evolutionLabels" [series]="evolutionSeries" [height]="300">
+
+            <div class="interval-selector">
+
+                <button type="button" [class.active]="appliedFilters.interval === 'day'"
+                    (click)="changeInterval('day')">
+                    Diario
+                </button>
+
+                <button type="button" [class.active]="appliedFilters.interval === 'month'"
+                    (click)="changeInterval('month')">
+                    Mensual
+                </button>
+
+            </div>
+
+        </app-dashboard-chart>
+        <section *ngIf="role === 'usuario' && !selectedIndicator" id="dashboard-confirmation-table"
+            class="tickets-panel">
+
+            <div class="table-heading">
+
+                <div>
+
+                    <h3>Solicitudes pendientes de tu confirmación</h3>
+
+                    <p>
+                        Revisa las soluciones entregadas por el equipo TI.
+                    </p>
+
+                </div>
+
+                <span *ngIf="data.confirmations.length > 0" class="confirmation-count">
+                    {{ data.confirmations.length }}
+                    {{
+                    data.confirmations.length === 1
+                    ? 'pendiente'
+                    : 'pendientes'
+                    }}
+                </span>
+
+            </div>
+
+            <div *ngIf="data.confirmations.length === 0" class="table-empty">
+                No tienes solicitudes pendientes de confirmación.
+            </div>
+
+            <div *ngIf="data.confirmations.length > 0" class="table-container">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>Ticket</th>
+                            <th>Categoría</th>
+                            <th>Fecha de resolución</th>
+                            <th>Plazo de confirmación</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        <tr *ngFor="let ticket of data.confirmations">
+
+                            <td>
+
+                                <strong class="ticket-code">
+                                    {{ ticket.code }}
+                                </strong>
+
+                            </td>
+
+                            <td>{{ ticket.category }}</td>
+
+                            <td>
+                                {{ ticket.resolvedAt | slaDate }}
+                            </td>
+
+                            <td>
+                                {{
+                                ticket.confirmationDueAt
+                                ? (ticket.confirmationDueAt | slaDate)
+                                : 'Sin plazo definido'
+                                }}
+                            </td>
+
+                            <td>
+
+                                <span class="status-badge confirmation">
+                                    Pendiente de confirmación
+                                </span>
+
+                            </td>
+
+                            <td>
+
+                                <button type="button" class="detail-button" [disabled]="isDetailOpen"
+                                    (click)="openDetail(ticket.id)">
+                                    Revisar solución
+                                </button>
+
+                            </td>
+
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <section *ngIf="role !== 'usuario' || selectedIndicator" id="dashboard-ticket-table" class="tickets-panel">
+
+            <div class="table-heading">
+
+                <div>
+
+                    <h3>{{ tableTitle }}</h3>
+
+                    <p>
+                        {{ tableRows.length }}
+                        {{ tableRows.length === 1 ? 'solicitud' : 'solicitudes' }}
+                    </p>
+
+                </div>
+
+                <button *ngIf="selectedIndicator" type="button" class="secondary-button" (click)="clearSelection()">
+                    Quitar selección
+                </button>
+
+            </div>
+
+            <p *ngIf="ticketsError" class="error-message">
+                {{ ticketsError }}
+            </p>
+
+            <div *ngIf="isLoadingTickets" class="table-empty">
+                Consultando solicitudes...
+            </div>
+
+            <div *ngIf="
+          !isLoadingTickets &&
+          !ticketsError &&
+          tableRows.length === 0
+        " class="table-empty">
+                {{
+                selectedIndicator
+                ? 'No hay solicitudes para este indicador.'
+                : 'No hay solicitudes vencidas ni próximas a vencer hoy.'
+                }}
+            </div>
+
+            <div *ngIf="!isLoadingTickets && tableRows.length > 0" class="table-container">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>Ticket</th>
+                            <th>Empresa</th>
+                            <th>Prioridad</th>
+                            <th>Responsable</th>
+                            <th>Vencimiento SLA</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        <tr *ngFor="let ticket of tableRows">
+
+                            <td>
+                                <strong class="ticket-code">
+                                    {{ ticket.code }}
+                                </strong>
+                            </td>
+
+                            <td>{{ ticket.company }}</td>
+
+                            <td>{{ ticket.priority }}</td>
+
+                            <td>{{ ticket.responsible }}</td>
+
+                            <td>
+                                {{
+                                ticket.slaDueAt
+                                ? (ticket.slaDueAt | slaDate)
+                                : 'Sin SLA'
+                                }}
+                            </td>
+
+                            <td>
+
+                                <span class="status-badge" [class.overdue]="ticket.alert === 'Vencido'"
+                                    [class.today]="ticket.alert === 'Vence hoy'">
+                                    {{ ticket.alert || ticket.status }}
+                                </span>
+
+                            </td>
+
+                            <td>
+
+                                <button type="button" class="detail-button" [disabled]="isDetailOpen"
+                                    (click)="openDetail(ticket.id)">
+                                    Ver detalle
+                                </button>
+
+                            </td>
+
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </ng-container>
+
+</section>

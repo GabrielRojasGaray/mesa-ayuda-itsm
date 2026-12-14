@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { ModalController } from '@ionic/angular';
@@ -59,6 +59,7 @@ export class TicketListPage {
     private ticketService: TicketService,
     private authService: AuthService,
     private router: Router,
+    private route: ActivatedRoute,
     private modalController: ModalController
   ) { }
 
@@ -92,6 +93,12 @@ export class TicketListPage {
       user.role === 'usuario';
 
     if (!this.isAdministrator && this.filter === 'all') {
+      this.filter = 'unassigned';
+    }
+    if (
+      user.role === 'analista' &&
+      this.route.snapshot.queryParamMap.get('filter') === 'unassigned'
+    ) {
       this.filter = 'unassigned';
     }
 

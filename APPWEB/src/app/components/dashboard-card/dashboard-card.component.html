@@ -1,0 +1,51 @@
+<button type="button" class="dashboard-card" [ngClass]="color" [class.selected]="selected"
+    [class.interactive]="interactive" [class.loading]="loading" [disabled]="!interactive || loading"
+    [attr.aria-pressed]="interactive ? selected : null" [attr.aria-busy]="loading"
+    [attr.aria-label]="title + ' ' + formattedValue" [attr.title]="description || null" (click)="selectCard()">
+
+    <div class="card-header">
+
+        <span class="card-title">
+            {{ title }}
+        </span>
+
+        <span *ngIf="showWarning && !loading" class="warning-icon" aria-hidden="true">
+
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none">
+
+                <path d="M10.3 4.1a2 2 0 0 1 3.4 0l8.1 14a2 2 0 0 1-1.7 3H3.9a2 2 0 0 1-1.7-3l8.1-14Z"
+                    fill="currentColor" />
+
+                <path d="M12 9v5" stroke="white" stroke-width="2" stroke-linecap="round" />
+
+                <circle cx="12" cy="17.2" r="1.1" fill="white" />
+
+            </svg>
+
+        </span>
+
+    </div>
+
+    <div class="card-footer">
+
+        <span *ngIf="!loading" class="card-value">
+            {{ formattedValue }}
+        </span>
+
+        <span *ngIf="loading" class="skeleton-value"></span>
+
+        <span *ngIf="interactive && !loading" class="card-arrow" aria-hidden="true">
+
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+
+            </svg>
+
+        </span>
+
+    </div>
+
+</button>

@@ -3,76 +3,78 @@
 </ion-header>
 
 <ion-content>
+
   <main class="home-container" *ngIf="user as currentUser">
-    <section class="welcome-panel" aria-labelledby="welcome-title">
-      <div class="welcome-copy">
-        <p class="eyebrow">PORTAL DE SERVICIOS TI</p>
 
-        <h1 id="welcome-title">
-          Bienvenido, {{ currentUser.name }}
-        </h1>
+    <section class="home-welcome">
 
-        <p class="welcome-description">
-          {{ introductions[currentUser.role] }}
-        </p>
+      <div class="home-user">
 
-        <span class="role-badge">
-          {{ roleLabels[currentUser.role] }}
-        </span>
-      </div>
-
-      <div class="welcome-mark" aria-hidden="true">
-        <span>TI</span>
-        <span>Soporte que conecta</span>
-      </div>
-    </section>
-
-    <section class="workspace" aria-labelledby="workspace-title">
-      <div class="section-heading">
-        <div>
-          <p class="section-eyebrow">TU ESPACIO DE TRABAJO</p>
-          <h2 id="workspace-title">¿Qué necesitas hacer?</h2>
+        <div class="home-avatar">
+          {{ initials }}
         </div>
 
-        <p>Selecciona una opción para continuar.</p>
+        <div>
+
+          <h1>
+            Bienvenido, {{ currentUser.name }}
+          </h1>
+
+          <p>
+            {{ roleLabels[currentUser.role] }}
+          </p>
+
+        </div>
+
       </div>
 
-      <div class="action-grid">
-        <a *ngFor="let action of actions" class="action-card" [routerLink]="action.route">
-          <span class="action-icon">
-            <ion-icon [name]="action.icon" aria-hidden="true"></ion-icon>
+      <nav class="quick-actions" aria-label="Accesos rápidos">
+        <a *ngIf="
+            currentUser.role === 'analista' &&
+            availableTickets !== null
+          " class="available-tickets" [class.has-tickets]="availableTickets > 0" routerLink="/ticket-list"
+          [queryParams]="{ filter: 'unassigned' }">
+
+          <span class="available-count">
+            {{ availableTickets }}
           </span>
 
-          <h3>{{ action.title }}</h3>
-          <p>{{ action.description }}</p>
-
-          <span class="action-link">
-            {{ action.label }}
-
-            <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon>
+          <span>
+            {{
+            availableTickets === 1
+            ? 'Ticket disponible'
+            : 'Tickets disponibles'
+            }}
           </span>
+
         </a>
-      </div>
+        <a *ngFor="let action of actions" [routerLink]="action.route" [attr.title]="action.description">
+
+          <ion-icon [name]="action.icon" aria-hidden="true"></ion-icon>
+
+          <span>{{ action.title }}</span>
+
+        </a>
+
+      </nav>
+
     </section>
 
-    <section class="account-panel" aria-label="Información de la cuenta">
-      <div class="account-avatar" aria-hidden="true">
-        {{ initials }}
-      </div>
-
-      <div class="account-details">
-        <strong>{{ currentUser.name }}</strong>
-        <span>{{ currentUser.email }}</span>
-      </div>
-
-      <span class="account-role">
-        {{ roleLabels[currentUser.role] }}
-      </span>
-    </section>
+    <app-dashboard *ngIf="dashboardActive" [role]="currentUser.role"
+      (availableTicketsChange)="availableTickets = $event"></app-dashboard>
 
     <footer class="home-footer">
-      <span>Transportes Santa María y PetroAmerica</span>
-      <span>Prototipo académico · Taller de Integración</span>
+
+      <span>
+        Transportes Santa María y PetroAmerica
+      </span>
+
+      <span>
+        Prototipo académico · Taller de Integración
+      </span>
+
     </footer>
+
   </main>
+
 </ion-content>

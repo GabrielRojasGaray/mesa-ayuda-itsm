@@ -30,6 +30,8 @@ interface HomeAction {
 })
 export class HomePage {
   user: AuthUser | null = null;
+  dashboardActive = false;
+  availableTickets: number | null = null;
 
   readonly roleLabels: Record<UserRole, string> = {
     usuario: 'Usuario final',
@@ -70,9 +72,22 @@ export class HomePage {
       .toUpperCase();
   }
 
+  /* Activar dashboard al ingresar al Home */
+
+  ionViewDidEnter(): void {
+    this.dashboardActive = true;
+  }
+
+  /* Detener actualizaciones al abandonar el Home */
+
+  ionViewWillLeave(): void {
+    this.dashboardActive = false;
+  }
+
   ionViewWillEnter(): void {
     this.user = this.authService.getUser();
     this.actions = [];
+    this.availableTickets = null;
 
     if (!this.user) {
       void this.router.navigateByUrl('/login', {
