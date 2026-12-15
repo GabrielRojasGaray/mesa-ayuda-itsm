@@ -1,6 +1,7 @@
 'use strict';
 
 const db = require('../config/database');
+const notificationModel = require('./api_ticket_notification');
 const attachmentModel = require('./api_ticket_attachment');
 
 const {
@@ -210,6 +211,27 @@ async function create({
                 uploadedBy: user.id,
                 attachments,
             });
+        }
+
+        // Notificar los comentarios públicos.
+        if (visibility === 'Publico') {
+
+            const recipientId = user.role === 'usuario'
+                ? ticket.assignedTo
+                : ticket.requesterId;
+
+            if (recipientId && recipientId !== user.id) {
+
+                await notificationModel.create(connection, {
+                    ticketId,
+                    recipientId,
+                    eventType: 'Comentario',
+                    eventKey: `Comentario:${result.insertId}`,
+                    details: {
+                        comment: message,
+                    },
+                });
+            }
         }
 
         committing = true;

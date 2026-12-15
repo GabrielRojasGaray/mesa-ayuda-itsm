@@ -1,6 +1,7 @@
 'use strict';
 
 const db = require('../config/database');
+const notificationModel = require('./api_ticket_notification');
 
 async function findExpiredTickets() {
 
@@ -26,7 +27,9 @@ async function closeExpired(ticketId) {
 
         // Bloqueamos el ticket y verificamos su vencimiento.
         const [rows] = await connection.execute(
-            `SELECT id
+            `SELECT
+                id,
+                requester_id AS requesterId
              FROM tickets
              WHERE id = ?
                AND status = 'Resuelto'
@@ -62,7 +65,7 @@ async function closeExpired(ticketId) {
         );
 
         // Registrar el cierre automático en el historial.
-        await connection.execute(
+        const [statusChange] = await connection.execute(
             `INSERT INTO ticket_status_changes (
                 ticket_id,
                 changed_by,
@@ -87,6 +90,14 @@ async function closeExpired(ticketId) {
                 now,
             ]
         );
+
+        // Notificar al solicitante el cierre automático.
+        await notificationModel.create(connection, {
+            ticketId,
+            recipientId: rows[0].requesterId,
+            eventType: 'Cierre automatico',
+            eventKey: `Estado:${statusChange.insertId}`,
+        });
 
         await connection.commit();
 

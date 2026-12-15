@@ -4,6 +4,7 @@ const db = require('../config/database');
 const policyModel = require('./api_sla_policy');
 const { prepareSla } = require('../services/ticket_sla');
 const attachmentModel = require('./api_ticket_attachment');
+const notificationModel = require('./api_ticket_notification');
 
 const {
   removeAttachments,
@@ -20,17 +21,13 @@ async function create({
 
   const hasAttachments = attachments.length > 0;
 
-  const connection = hasAttachments
-    ? await db.getConnection()
-    : db;
+  const connection = await db.getConnection();
 
   let savedAttachments = [];
   let committing = false;
 
   try {
-    if (hasAttachments) {
-      await connection.beginTransaction();
-    }
+    await connection.beginTransaction();
 
     const [result] = await connection.execute(
       `INSERT INTO tickets (
@@ -66,9 +63,7 @@ async function create({
     );
 
     if (result.affectedRows === 0) {
-      if (hasAttachments) {
-        await connection.rollback();
-      }
+      await connection.rollback();
 
       return null;
     }
@@ -83,33 +78,41 @@ async function create({
         uploadedBy: requesterId,
         attachments,
       });
-
-      committing = true;
-
-      await connection.commit();
     }
+
+    // Registrar la notificación de creación.
+    await notificationModel.create(connection, {
+      ticketId,
+      recipientId: requesterId,
+      eventType: 'Creacion',
+      eventKey: `Creacion:${ticketId}`,
+      details: {
+        description,
+      },
+    });
+
+    committing = true;
+
+    await connection.commit();
 
     return {
       id: ticketId,
     };
 
   } catch (error) {
-    if (hasAttachments) {
-      await connection.rollback();
+    await connection.rollback();
 
-      if (!committing && savedAttachments.length > 0) {
-        await removeAttachments(savedAttachments);
-      }
+    if (!committing && savedAttachments.length > 0) {
+      await removeAttachments(savedAttachments);
     }
 
     throw error;
 
   } finally {
-    if (hasAttachments) {
-      connection.release();
-    }
+    connection.release();
   }
 }
+
 
 async function claim({ ticketId, userId, technicalPriority }) {
   return saveAssignment({
@@ -160,6 +163,7 @@ async function saveAssignment({
       `SELECT
          id,
          assigned_to AS assignedTo,
+         requester_id AS requesterId,
          technical_priority AS technicalPriority,
          status,
          sla_policy_id AS slaPolicyId,
@@ -278,7 +282,7 @@ async function saveAssignment({
       ]
     );
 
-    await connection.execute(
+    const [assignmentChange] = await connection.execute(
       `INSERT INTO ticket_assignment_changes (
          ticket_id,
          changed_by,
@@ -297,7 +301,7 @@ async function saveAssignment({
     // Registrar el inicio de atención por toma directa.
     if (claimOnly) {
 
-      await connection.execute(
+      const [statusChange] = await connection.execute(
         `INSERT INTO ticket_status_changes (
            ticket_id,
            changed_by,
@@ -317,6 +321,24 @@ async function saveAssignment({
           null,
         ]
       );
+
+      // Notificar al solicitante el inicio de atención.
+      await notificationModel.create(connection, {
+        ticketId,
+        recipientId: ticket.requesterId,
+        eventType: 'Inicio',
+        eventKey: `Estado:${statusChange.insertId}`,
+      });
+
+    } else if (ticket.assignedTo !== assignedTo) {
+
+      // Notificar al nuevo responsable de la solicitud.
+      await notificationModel.create(connection, {
+        ticketId,
+        recipientId: assignedTo,
+        eventType: 'Asignacion',
+        eventKey: `Asignacion:${assignmentChange.insertId}`,
+      });
     }
 
     await connection.commit();

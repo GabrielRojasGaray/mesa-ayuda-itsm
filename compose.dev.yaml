@@ -1,5 +1,24 @@
 services:
+  mailpit:
+    image: axllent/mailpit:v1.27.8
+    ports:
+      - "127.0.0.1:8025:8025"
+    volumes:
+      - mailpit_data:/data
+    environment:
+      MP_DATABASE: /data/mailpit.db
+
   api:
+    environment:
+      MAIL_ENABLED: "true"
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_REQUIRE_TLS: "false"
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM: mesa-ayuda@example.test
+      APP_URL: http://localhost:8100
     develop:
       watch:
         - action: sync+restart
@@ -62,3 +81,5 @@ services:
 
         - action: rebuild
           path: ./APPWEB/Dockerfile
+volumes:
+  mailpit_data:

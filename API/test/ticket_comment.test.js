@@ -2,6 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const notificationModel = require('../server/models/api_ticket_notification');
 
 const db = require('../server/config/database');
 
@@ -54,10 +55,10 @@ function validRequest() {
 
 function createConnection(t, ticket) {
     const connection = {
-        beginTransaction: t.mock.fn(async () => {}),
-        commit: t.mock.fn(async () => {}),
-        rollback: t.mock.fn(async () => {}),
-        release: t.mock.fn(() => {}),
+        beginTransaction: t.mock.fn(async () => { }),
+        commit: t.mock.fn(async () => { }),
+        rollback: t.mock.fn(async () => { }),
+        release: t.mock.fn(() => { }),
 
         execute: t.mock.fn(async sql => {
             if (sql.trim().startsWith('SELECT')) {
@@ -72,6 +73,11 @@ function createConnection(t, ticket) {
         db,
         'getConnection',
         async () => connection
+    );
+    connection.notification = t.mock.method(
+        notificationModel,
+        'create',
+        async () => true
     );
 
     return connection;
@@ -291,6 +297,21 @@ test('registra el comentario del solicitante propietario', async (t) => {
         connection.execute.mock.calls[1].arguments[1],
         [3, 2, 'Publico', 'Comentario de prueba.']
     );
+
+    assert.equal(connection.notification.mock.callCount(), 1);
+
+    assert.deepEqual(
+        connection.notification.mock.calls[0].arguments[1],
+        {
+            ticketId: 3,
+            recipientId: 5,
+            eventType: 'Comentario',
+            eventKey: 'Comentario:10',
+            details: {
+                comment: 'Comentario de prueba.',
+            },
+        }
+    );
 });
 
 test('rechaza publicaciones de solicitantes ajenos', async (t) => {
@@ -338,6 +359,7 @@ test('permite al administrador registrar notas internas', async (t) => {
     assert.equal(result.successful, true);
     assert.equal(connection.commit.mock.callCount(), 1);
     assert.equal(connection.rollback.mock.callCount(), 0);
+    assert.equal(connection.notification.mock.callCount(), 0);
 });
 
 test('rechaza comentarios en tickets resueltos', async (t) => {
@@ -411,4 +433,62 @@ test('revierte la transacción ante un error de base de datos', async (t) => {
     assert.equal(connection.rollback.mock.callCount(), 1);
     assert.equal(connection.release.mock.callCount(), 1);
     assert.equal(connection.commit.mock.callCount(), 0);
+});
+
+test('notifica al solicitante un comentario público del analista', async (t) => {
+    const connection = createConnection(t, openTicket());
+
+    const result = await commentModel.create({
+        ticketId: 3,
+        user: { id: 5, role: 'analista' },
+        visibility: 'Publico',
+        message: 'Estamos revisando la solicitud.',
+    });
+
+    assert.equal(result.successful, true);
+    assert.equal(connection.notification.mock.callCount(), 1);
+
+    assert.deepEqual(
+        connection.notification.mock.calls[0].arguments[1],
+        {
+            ticketId: 3,
+            recipientId: 2,
+            eventType: 'Comentario',
+            eventKey: 'Comentario:10',
+            details: {
+                comment: 'Estamos revisando la solicitud.',
+            },
+        }
+    );
+});
+
+test('omite la notificación de notas internas del analista', async (t) => {
+    const connection = createConnection(t, openTicket());
+
+    const result = await commentModel.create({
+        ticketId: 3,
+        user: { id: 5, role: 'analista' },
+        visibility: 'Interno',
+        message: 'Revisar antecedentes técnicos.',
+    });
+
+    assert.equal(result.successful, true);
+    assert.equal(connection.notification.mock.callCount(), 0);
+});
+
+test('omite la notificación cuando el ticket no tiene responsable', async (t) => {
+    const connection = createConnection(t, {
+        ...openTicket(),
+        assignedTo: null,
+    });
+
+    const result = await commentModel.create({
+        ticketId: 3,
+        user: { id: 2, role: 'usuario' },
+        visibility: 'Publico',
+        message: 'Agrego información adicional.',
+    });
+
+    assert.equal(result.successful, true);
+    assert.equal(connection.notification.mock.callCount(), 0);
 });

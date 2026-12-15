@@ -2,6 +2,7 @@
 
 const { test, mock } = require('node:test');
 const assert = require('node:assert/strict');
+const notificationModel = require('../server/models/api_ticket_notification');
 
 const db = require('../server/config/database');
 const ticketModel = require('../server/models/api_ticket');
@@ -45,6 +46,9 @@ function createConnection(failAudit = false) {
       ) {
         throw new Error('Fallo simulado de auditoría');
       }
+      if (sql.includes('INSERT INTO ticket_assignment_changes')) {
+        return [{ affectedRows: 1, insertId: 15 }];
+      }
 
       return [{ affectedRows: 1 }];
     },
@@ -69,6 +73,12 @@ test('reasigna conservando el SLA original con igual prioridad', async (t) => {
   const connection = createConnection();
 
   mock.method(db, 'getConnection', async () => connection);
+
+  const notification = mock.method(
+    notificationModel,
+    'create',
+    async () => true
+  );
 
   const result = await ticketModel.assign({
     ticketId: 2,
@@ -102,6 +112,20 @@ test('reasigna conservando el SLA original con igual prioridad', async (t) => {
   );
 
   assert.deepEqual(audit.parameters.slice(0, 2), [2, 6]);
+
+  assert.equal(notification.mock.callCount(), 1);
+
+  assert.equal(
+    notification.mock.calls[0].arguments[0],
+    connection
+  );
+
+  assert.deepEqual(notification.mock.calls[0].arguments[1], {
+    ticketId: 2,
+    recipientId: 5,
+    eventType: 'Asignacion',
+    eventKey: 'Asignacion:15',
+  });
 });
 
 test('solicita rollback si falla la auditoría de asignación', async (t) => {

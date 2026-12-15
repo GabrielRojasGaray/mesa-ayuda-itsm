@@ -1,6 +1,7 @@
 'use strict';
 
 const db = require('../config/database');
+const notificationModel = require('./api_ticket_notification');
 
 const policyModel = require('./api_sla_policy');
 
@@ -31,6 +32,7 @@ async function changeStatus({
             `SELECT
                 id,
                 status,
+                requester_id AS requesterId,
                 assigned_to AS assignedTo,
                 sla_policy_id AS slaPolicyId
             FROM tickets
@@ -168,7 +170,7 @@ async function changeStatus({
             'Cerrado': 'Cierre administrativo',
         };
 
-        await connection.execute(
+        const [statusChange] = await connection.execute(
             `INSERT INTO ticket_status_changes (
                 ticket_id,
                 changed_by,
@@ -189,6 +191,19 @@ async function changeStatus({
                 now,
             ]
         );
+
+        // Registrar la notificación del cambio de estado.
+        await notificationModel.create(connection, {
+            ticketId,
+            recipientId: ticket.requesterId,
+            eventType: eventTypes[newStatus],
+            eventKey: `Estado:${statusChange.insertId}`,
+            details: {
+                solution: newStatus === 'Resuelto'
+                    ? observation
+                    : null,
+            },
+        });
 
         await connection.commit();
 

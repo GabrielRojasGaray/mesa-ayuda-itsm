@@ -1,6 +1,7 @@
 'use strict';
 
 const db = require('../config/database');
+const notificationModel = require('./api_ticket_notification');
 const policyModel = require('./api_sla_policy');
 
 const {
@@ -148,7 +149,7 @@ async function respond({ ticketId, requesterId, resolvedAt, action, reason, }) {
         }
 
         // Registrar movimiento en el historial.
-        await connection.execute(
+        const [statusChange] = await connection.execute(
             `INSERT INTO ticket_status_changes (
                 ticket_id,
                 changed_by,
@@ -169,6 +170,20 @@ async function respond({ ticketId, requesterId, resolvedAt, action, reason, }) {
                 now,
             ]
         );
+
+        // Notificar al responsable la respuesta del solicitante.
+        await notificationModel.create(connection, {
+            ticketId,
+            recipientId: ticket.assignedTo,
+            eventType,
+            eventKey: `Estado:${statusChange.insertId}`,
+            details: {
+                reason: eventType === 'Reapertura'
+                    ? observation
+                    : null,
+            },
+        });
+
         await connection.commit();
 
         return {

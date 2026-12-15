@@ -2,6 +2,7 @@
 
 const { test, mock } = require('node:test');
 const assert = require('node:assert/strict');
+const notificationModel = require('../server/models/api_ticket_notification');
 
 const db = require('../server/config/database');
 const policyModel = require('../server/models/api_sla_policy');
@@ -28,6 +29,7 @@ test('toma el ticket y guarda SLA y auditoría juntos', async (t) => {
         return [[{
           id: 4,
           assignedTo: null,
+          requesterId: 2,
           technicalPriority: null,
           status: 'Abierto',
           slaPolicyId: null,
@@ -39,6 +41,10 @@ test('toma el ticket y guarda SLA y auditoría juntos', async (t) => {
 
       if (sql.includes('FROM users')) {
         return [[{ id: 7 }]];
+      }
+
+      if (sql.includes('INSERT INTO ticket_status_changes')) {
+        return [{ affectedRows: 1, insertId: 25 }];
       }
 
       return [{ affectedRows: 1 }];
@@ -78,6 +84,12 @@ test('toma el ticket y guarda SLA y auditoría juntos', async (t) => {
       { priority: 'Baja', targetMinutes: 720 },
     ],
   }));
+
+  const notification = mock.method(
+    notificationModel,
+    'create',
+    async () => true
+  );
 
   const result = await ticketModel.claim({
     ticketId: 4,
@@ -121,7 +133,23 @@ test('toma el ticket y guarda SLA y auditoría juntos', async (t) => {
     'Inicio',
     null,
   ]);
+  assert.equal(notification.mock.callCount(), 1);
+
+  assert.equal(
+    notification.mock.calls[0].arguments[0],
+    connection
+  );
+
+  assert.deepEqual(notification.mock.calls[0].arguments[1], {
+    ticketId: 4,
+    recipientId: 2,
+    eventType: 'Inicio',
+    eventKey: 'Estado:25',
+  });
+
 });
+
+
 
 test('no permite tomar un ticket que ya tiene responsable', async (t) => {
   t.after(() => mock.restoreAll());
