@@ -1,0 +1,10 @@
+[Unit]
+Description=Respaldo diario a las 03:00 de Santiago
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 America/Santiago
+Persistent=true
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

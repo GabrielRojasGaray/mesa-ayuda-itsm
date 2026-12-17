@@ -1,0 +1,20 @@
+[Unit]
+Description=Respaldo de Mesa de Ayuda ITSM en S3
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+StartLimitIntervalSec=3600
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+User=ubuntu
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/snap/bin
+WorkingDirectory=/home/ubuntu/mesa-ayuda-itsm
+EnvironmentFile=/etc/itsm-backup.conf
+ExecStart=/usr/bin/bash ops/backups/backup.sh
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=true
+TimeoutStartSec=45min
+Restart=on-failure
+RestartSec=5min
