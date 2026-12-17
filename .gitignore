@@ -28,3 +28,28 @@
 .review_render/
 .DS_Store
 Thumbs.db
+
+# Respaldos y exportaciones
+/backups/
+/respaldos/
+*.sql.gz
+*.dump
+*.bak
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+
+# Archivos adjuntos locales
+/uploads/
+/attachments/
+/data/attachments/
+
+# Credenciales y claves privadas
+.aws/
+.ssh/
+*.ppk
+*.jks
+*.keystore
+id_rsa
+id_ed25519
