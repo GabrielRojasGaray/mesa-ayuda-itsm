@@ -2,6 +2,12 @@
 # Verificar únicamente archivos descargados del bucket propio.
 set -euo pipefail
 umask 077
+archive=${1:?Indica el archivo tar}
+expected=${2:?Indica el SHA256 en base64 del registro}
+if command -v cygpath >/dev/null 2>&1; then
+    archive=$(cygpath -u "$archive")
+fi
+[[ -f "$archive" && -r "$archive" ]] || { echo "No se puede leer $archive" >&2; exit 1; }
 work=$(mktemp -d)
 cid=''
 cleanup() {
@@ -9,9 +15,9 @@ cleanup() {
     rm -rf -- "$work"
 }
 trap cleanup EXIT
-actual=$(openssl dgst -sha256 -binary "${1:?Indica el archivo tar}" | openssl base64 -A)
-[[ "$actual" == "${2:?Indica el SHA256 en base64 del registro}" ]] || { echo 'SHA256 externo incorrecto' >&2; exit 1; }
-tar --no-same-owner -xf "$1" -C "$work"
+actual=$(openssl dgst -sha256 -binary < "$archive" | openssl base64 -A)
+[[ "$actual" == "$expected" ]] || { echo 'SHA256 externo incorrecto' >&2; exit 1; }
+tar --no-same-owner -xf - -C "$work" < "$archive"
 cd "$work"
 sha256sum -c SHA256SUMS
 export MYSQL_ROOT_PASSWORD=$(openssl rand -hex 32)
