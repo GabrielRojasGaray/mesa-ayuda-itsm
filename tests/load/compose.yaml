@@ -1,0 +1,58 @@
+# Entorno desechable. Sin puertos publicados ni acceso a la red externa.
+x-db: &db
+  DB_HOST: db
+  DB_PORT: 3306
+  DB_NAME: mesa_ayuda
+  DB_USER: fixture
+  DB_PASSWORD: ${LOAD_SECRET:?Falta LOAD_SECRET}
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: mesa_ayuda
+      MYSQL_USER: fixture
+      MYSQL_PASSWORD: ${LOAD_SECRET}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h127.0.0.1 -u fixture mesa_ayuda -e 'SELECT 1'"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+  prepare:
+    build: ../../API
+    environment: *db
+    volumes:
+      - ../../database:/migrations:ro
+      - ./seed.js:/app/seed.js:ro
+    command: ["sh", "-ec", "node scripts/migrate.js && node seed.js"]
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    build: ../../API
+    environment:
+      <<: *db
+      PORT: 8010
+      NODE_ENV: production
+      JWT_SECRET: ${LOAD_JWT:?Falta LOAD_JWT}
+      MAIL_ENABLED: "false"
+      UPLOAD_DIR: /tmp/attachments
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8010/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+  k6:
+    image: grafana/k6:1.2.3
+    environment:
+      NO_PROXY: api
+      no_proxy: api
+    volumes:
+      - ./tickets.js:/tickets.js:ro
+    command: ["run", "--no-usage-report", "--quiet", "/tickets.js"]
+networks:
+  default:
+    internal: true
